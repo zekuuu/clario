@@ -10,9 +10,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   windows-setup:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -22,6 +27,16 @@ jobs:
           $version = (Get-Content desktop/tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           if ("v$version" -ne "${{ github.ref_name }}") {
             throw "Tag ${{ github.ref_name }} does not match tauri.conf.json version $version."
+          }
+          $escaped = [regex]::Escape($version)
+          $mismatched = @()
+          if ((Get-Content frontend/package.json -Raw | ConvertFrom-Json).version -ne $version) { $mismatched += "frontend/package.json" }
+          if (-not (Select-String -Path desktop/tauri/Cargo.toml -Pattern ('^version = "' + $escaped + '"') -Quiet)) { $mismatched += "desktop/tauri/Cargo.toml" }
+          if (-not (Select-String -Path backend/pyproject.toml -Pattern ('^version = "' + $escaped + '"') -Quiet)) { $mismatched += "backend/pyproject.toml" }
+          if (-not (Select-String -Path backend/app/config/constants.py -Pattern ('^APP_VERSION = "' + $escaped + '"') -Quiet)) { $mismatched += "backend/app/config/constants.py" }
+          if (-not (Select-String -Path frontend/src/app/config.ts -Pattern ('^\s*version: "' + $escaped + '"') -Quiet)) { $mismatched += "frontend/src/app/config.ts" }
+          if ($mismatched.Count -gt 0) {
+            throw "Version $version is missing from: $($mismatched -join ', ')"
           }
           "VERSION=$version" >> $env:GITHUB_ENV
 
@@ -47,9 +62,33 @@ jobs:
           npm ci --prefix frontend
           if ($LASTEXITCODE -ne 0) { throw "npm ci failed." }
 
+      - name: Run tests
+        shell: pwsh
+        run: |
+          backend/.venv/Scripts/python -m pip install -r backend/requirements-dev.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip install (dev) failed." }
+          Push-Location backend
+          & .venv/Scripts/python -m pytest -q
+          $backendExit = $LASTEXITCODE
+          Pop-Location
+          if ($backendExit -ne 0) { throw "Backend tests failed." }
+          npm --prefix frontend run typecheck
+          if ($LASTEXITCODE -ne 0) { throw "Typecheck failed." }
+          npm --prefix frontend run lint
+          if ($LASTEXITCODE -ne 0) { throw "Lint failed." }
+          npm --prefix frontend test
+          if ($LASTEXITCODE -ne 0) { throw "Frontend tests failed." }
+
       - name: Build setup
         shell: powershell
         run: .\build-desktop.ps1
+
+      - name: Create checksum
+        shell: pwsh
+        run: |
+          $setup = "releases/$env:VERSION/Clario_${env:VERSION}_x64-setup.exe"
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          "$hash  Clario_${env:VERSION}_x64-setup.exe" | Set-Content "$setup.sha256" -Encoding ascii
 
       - name: Create draft release
         shell: pwsh
@@ -60,5 +99,5 @@ jobs:
           # Fill in .github/release-notes.md; GitHub appends the generated changelog below it.
           (Get-Content .github/release-notes.md -Raw).Replace("{{VERSION}}", $env:VERSION) |
             Set-Content release-notes.md -Encoding utf8
-          gh release create "${{ github.ref_name }}" $setup `
+          gh release create "${{ github.ref_name }}" $setup "$setup.sha256" `
             --draft --prerelease --generate-notes --notes-file release-notes.md --title "Clario $env:VERSION"
