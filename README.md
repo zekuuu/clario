@@ -23,6 +23,12 @@ A desktop application for comparing, validating, and auditing spreadsheet data t
 <a href="https://www.sqlite.org/"><img src="https://img.shields.io/badge/Database-SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="Database: SQLite"></a>
 </p>
 
+<p align="center">
+<a href="https://github.com/zekuuu/clario/actions/workflows/ci.yml"><img src="https://github.com/zekuuu/clario/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+<a href="https://github.com/zekuuu/clario/releases"><img src="https://img.shields.io/github/v/release/zekuuu/clario?include_prereleases&label=release" alt="Latest release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/zekuuu/clario" alt="License: MIT"></a>
+</p>
+
 </div>
 
 ---
@@ -33,6 +39,7 @@ A desktop application for comparing, validating, and auditing spreadsheet data t
     - [The Modern Workspace for Spreadsheet Validation](#the-modern-workspace-for-spreadsheet-validation)
 - [Table of Contents](#table-of-contents)
 - [Why Clario](#why-clario)
+- [Download](#download)
 - [Features](#features)
 - [Screenshots](#screenshots)
   - [Application Overview](#application-overview)
@@ -43,6 +50,7 @@ A desktop application for comparing, validating, and auditing spreadsheet data t
 - [Architecture](#architecture)
 - [Getting Started](#getting-started)
 - [Testing](#testing)
+- [Contributing, Security and License](#contributing-security-and-license)
 
 ---
 
@@ -53,6 +61,14 @@ Manual spreadsheet validation is repetitive, time-consuming, and prone to human 
 Clario provides a structured workspace for comparing, validating, and auditing spreadsheet data through configurable validation rules, persistent sessions, and automated reports.
 
 Built for workflows where accuracy matters, Clario helps teams identify inconsistencies faster and maintain reliable data validation processes.
+
+---
+
+# Download
+
+Get the latest Windows setup from the [Releases page](https://github.com/zekuuu/clario/releases). Run `Clario_<version>_x64-setup.exe` and choose **Just me** (no admin rights needed) or **Everyone on this PC**.
+
+The setup is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. Each release includes a `.sha256` file so you can verify the download with `Get-FileHash`. Clario never sends your data over the network; there are no automatic updates yet, so download new versions from the Releases page.
 
 ---
 
@@ -451,3 +467,12 @@ cd ..\frontend; npm run typecheck; npm run e2e
 ```
 
 The e2e suite mocks the backend and starts Vite on port 1420 automatically. Run `npx playwright install chromium` once before the first run.
+
+---
+
+# Contributing, Security and License
+
+- Bug reports and suggestions: [open an issue](https://github.com/zekuuu/clario/issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a pull request.
+- Security problems: report them privately as described in [SECURITY.md](SECURITY.md).
+- Release history: [CHANGELOG.md](CHANGELOG.md).
+- Released under the [MIT License](LICENSE).
