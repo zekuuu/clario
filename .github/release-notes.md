@@ -17,6 +17,8 @@
 <a href="https://github.com/zekuuu/clario/releases/download/v{{VERSION}}/Clario_{{VERSION}}_x64-setup.exe"><img src="https://raw.githubusercontent.com/zekuuu/clario/main/.github/assets/download-windows.svg" alt="Download Clario {{VERSION}} for Windows" width="300"></a>
 </p>
 
+Each release also has a `.sha256` file. To check your download, run `Get-FileHash .\Clario_{{VERSION}}_x64-setup.exe -Algorithm SHA256` in PowerShell and compare the result with that file.
+
 ## What Clario does
 
 - **Compare spreadsheets:** match rows across files and check descriptions, quantities, units and prices.
