@@ -40,7 +40,7 @@ jobs:
           }
           "VERSION=$version" >> $env:GITHUB_ENV
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v4
