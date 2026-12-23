@@ -43,7 +43,7 @@ class ReportsApiTests(unittest.TestCase):
             self.assertEqual(ok.status_code, 200)
             self.assertEqual(ok.json(), {"status": "opened", "filename": filename})
             opener.assert_called_once()
-            for bad in ("../session.json", "..\..\clario.sqlite3", "C:/Windows/notepad.exe"):
+            for bad in ("../session.json", r"..\..\clario.sqlite3", "C:/Windows/notepad.exe"):
                 response = self.client.post(f"/api/v1/reports/{self.result['id']}/open", json={"filename": bad})
                 self.assertEqual(response.status_code, 404, bad)
             self.assertEqual(opener.call_count, 1)
