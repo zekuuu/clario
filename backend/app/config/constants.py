@@ -1,6 +1,6 @@
 APP_DISPLAY_NAME = "Clario"
 APP_PACKAGE_NAME = "clario"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 API_PREFIX = "/api/v1"
 SUPPORTED_FILE_EXTENSIONS = frozenset({".xlsx", ".xls", ".csv"})
 MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024

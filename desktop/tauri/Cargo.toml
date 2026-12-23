@@ -1,7 +1,9 @@
 [package]
 name = "clario"
-version = "0.1.0"
-description = "Local-first procurement spreadsheet validation desktop shell"
+version = "0.1.1"
+description = "Local-first spreadsheet validation desktop shell for Clario"
+license = "MIT"
+repository = "https://github.com/zekuuu/clario"
 authors = ["Clario contributors"]
 edition = "2021"
 
