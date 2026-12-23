@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Clario does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not attach spreadsheets that contain confidential or personal data.** A small made-up file that shows the problem is best.
+        Security problems go through the private form in the Security tab, not here.
+  - type: input
+    id: version
+    attributes:
+      label: Clario version
+      description: Shown in the installer file name, for example 0.1.0.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 23H2
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed for
+      options:
+        - Just me
+        - Everyone on this PC
+        - Running from source
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Upload two .xlsx files
+        2. Open the Comparison Builder
+        3. ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: The backend log is `data\logs\backend.log` inside the install folder. Remove anything private before pasting.
