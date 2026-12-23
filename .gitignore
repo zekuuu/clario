@@ -36,6 +36,3 @@ Thumbs.db
 /sample_files/
 desktop/tauri/binaries/
 backend/build/
-
-# Built installers (build-desktop.ps1)
-releases/
