@@ -1,11 +1,12 @@
 name: Release
 
-# Push a matching version tag to build the Windows setup and attach it to a draft GitHub release.
-# Manual runs produce Actions artifacts only.
+# Main-branch pushes and manual runs produce downloadable Windows setup artifacts.
+# Push a matching version tag to attach a signed setup to a draft GitHub release.
 # The tag must match "version" in desktop/tauri/tauri.conf.json. Review the draft, then publish it on GitHub.
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -27,12 +28,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check tag matches app version
+      - name: Check application versions
         id: version
         shell: pwsh
         run: |
           $version = (Get-Content desktop/tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          if ($env:GITHUB_EVENT_NAME -eq "push" -and "v$version" -ne $env:GITHUB_REF_NAME) {
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and "v$version" -ne $env:GITHUB_REF_NAME) {
             throw "Tag $env:GITHUB_REF_NAME does not match tauri.conf.json version $version."
           }
           $escaped = [regex]::Escape($version)
@@ -107,7 +108,7 @@ jobs:
         run: |
           if ($env:TAURI_SIGNING_PRIVATE_KEY) {
             .\build-desktop.ps1
-          } elseif ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") {
+          } elseif ($env:GITHUB_EVENT_NAME -ne "push" -or $env:GITHUB_REF_TYPE -ne "tag") {
             .\build-desktop.ps1 -Unsigned
           } else {
             throw "A tagged release requires the Clario update signing key."
@@ -130,7 +131,7 @@ jobs:
           if-no-files-found: error
 
   publish-draft:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: windows-setup
     permissions:
       contents: write
