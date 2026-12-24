@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 from uuid import uuid4
 
-from app.config.settings import from_stored_path, to_stored_path
+from app.config.settings import from_stored_path, get_settings, to_stored_path
 from app.database.connection import database
 
 
@@ -12,7 +12,8 @@ class ReportRepository:
     def _session_directory_path(raw_path: str | None) -> Path | None:
         if raw_path in (None, ""):
             return None
-        return from_stored_path(raw_path).resolve()
+        path = from_stored_path(raw_path).resolve()
+        return path if get_settings().sessions_directory.resolve() in path.parents else None
 
     @staticmethod
     def is_report_file(path: Path, session_id: str) -> bool:
@@ -57,7 +58,7 @@ class ReportRepository:
         stored_by_path = {str(from_stored_path(row["path"]).resolve()): row for row in rows}
         reports = []
         for path in reports_directory.glob("*.pdf"):
-            if not path.is_file() or not self.is_report_file(path, session_id):
+            if not path.is_file() or path.resolve().parent != reports_directory.resolve() or not self.is_report_file(path, session_id):
                 continue
             resolved_path = str(path.resolve())
             row = stored_by_path.get(resolved_path)
