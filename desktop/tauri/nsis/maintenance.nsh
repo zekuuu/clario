@@ -162,14 +162,14 @@ Function PageReinstall
     Pop $ReinstallDialog
     ${IfThen} $(^RTL) = 1 ${|} nsDialogs::SetRTL $(^RTL) ${|}
 
-    ${NSD_CreateLabel} 0 0 100% 24u $ReinstallMessage
+    ${NSD_CreateLabel} 12u 10u -12u 37u $ReinstallMessage
     Pop $ReinstallLabel
 
-    ${NSD_CreateRadioButton} 30u 50u -30u 8u $ReinstallFirstOptionText
+    ${NSD_CreateRadioButton} 12u 55u -12u 15u $ReinstallFirstOptionText
     Pop $ReinstallFirstOption
     ${NSD_OnClick} $ReinstallFirstOption PageReinstallUpdateSelection
 
-    ${NSD_CreateRadioButton} 30u 70u -30u 8u $ReinstallSecondOptionText
+    ${NSD_CreateRadioButton} 12u 79u -12u 15u $ReinstallSecondOptionText
     Pop $ReinstallSecondOption
     ; Disable this radio button if downgrading and downgrades are disabled
     !if "${ALLOWDOWNGRADES}" == "false"
@@ -187,6 +187,7 @@ Function PageReinstall
     ${EndIf}
 
     ${NSD_SetFocus} $ReinstallFirstOption
+    ClarioSkin::Apply /NOUNLOAD
     nsDialogs::Show
   ${EndIf}
 FunctionEnd

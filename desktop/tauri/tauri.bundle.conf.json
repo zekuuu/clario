@@ -16,9 +16,6 @@
         "template": "nsis/installer.nsi",
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
-        "headerImage": "nsis/branding/install-header.bmp",
-        "uninstallerHeaderImage": "nsis/branding/uninstall-header.bmp",
-        "sidebarImage": "nsis/branding/welcome.bmp",
         "startMenuFolder": "Clario"
       },
       "webviewInstallMode": {

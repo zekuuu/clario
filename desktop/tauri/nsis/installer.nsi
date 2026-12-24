@@ -27,6 +27,7 @@ ManifestDPIAwareness PerMonitorV2
 {{/if}}
 
 !include MUI2.nsh
+!include nsDialogs.nsh
 !include FileFunc.nsh
 !include x64.nsh
 !include WordFunc.nsh
@@ -45,6 +46,7 @@ ${StrLoc}
 ;   !define MUI_UNICON "${TAURIDIR}\nsis\uninstall.ico"
 {{#if tauri_dir}}
 !define TAURIDIR "{{tauri_dir}}"
+!addplugindir "${TAURIDIR}\target\nsis-ui"
 {{/if}}
 
 {{#if installer_hooks}}
@@ -136,7 +138,8 @@ Var VersionCompareResult
 !include "shortcuts.nsh"
 
 Name "${PRODUCTNAME}"
-BrandingText "Clario | Spreadsheet validation"
+BrandingText "Clario ${VERSION}"
+SetFont "Segoe UI" 10
 OutFile "${OUTFILE}"
 
 ; We don't actually use this value as default install path,
@@ -226,22 +229,22 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "Installer Language"
 
 ; Installer pages, must be ordered as they appear
-; 1. Welcome Page
-!define MUI_WELCOMEPAGE_TITLE "Welcome to Clario"
-!define MUI_WELCOMEPAGE_TEXT "Set up or update Clario, the local spreadsheet validation workspace.$\r$\n$\r$\nChoose who can use this installation, where it lives, and which shortcuts to create. Your personal sessions are stored separately from the program."
-!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
-!insertmacro MUI_PAGE_WELCOME
+!define MUI_CUSTOMFUNCTION_GUIINIT ClarioApplySkin
+!define MUI_CUSTOMFUNCTION_UNGUIINIT un.ClarioApplySkin
+!include "${TAURIDIR}\nsis\pages.nsh"
+; 1. Clario welcome
+Page custom ClarioWelcome
 
 ; 2. License Page (if defined)
 !if "${LICENSE}" != ""
   !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW ClarioApplySkin
   !insertmacro MUI_PAGE_LICENSE "${LICENSE}"
 !endif
 
 ; 3. Install mode (if it is set to `both`)
 !if "${INSTALLMODE}" == "both"
-  !define MUI_PAGE_CUSTOMFUNCTION_PRE ClarioPreserveScope
-  !insertmacro MULTIUSER_PAGE_INSTALLMODE
+  Page custom ClarioScope ClarioScopeLeave
 !endif
 
 ; 4. Custom page to ask user if he wants to reinstall/uninstall
@@ -251,45 +254,27 @@ Page custom PageReinstall PageLeaveReinstall
 
 ; 5. Choose install directory page
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassiveOrUpdating
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW ClarioApplySkin
+!define MUI_PAGE_HEADER_TEXT "Installation location"
+!define MUI_PAGE_HEADER_SUBTEXT "Choose where Clario's application files will be installed."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Choose a folder for Clario. Your personal data is stored separately in your Windows account."
+!define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Application folder"
 !insertmacro MUI_PAGE_DIRECTORY
 
 ; 6. Start menu shortcut page
 !if "${STARTMENUFOLDER}" != ""
-  !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassiveOrUpdating
-  !define MUI_STARTMENUPAGE_DEFAULTFOLDER "${STARTMENUFOLDER}"
-  !define MUI_STARTMENUPAGE_REGISTRY_ROOT "SHCTX"
-  !define MUI_STARTMENUPAGE_REGISTRY_KEY "${UNINSTKEY}"
-  !define MUI_STARTMENUPAGE_REGISTRY_VALUENAME "StartMenuFolder"
-!else
-  !define MUI_PAGE_CUSTOMFUNCTION_PRE Skip
+  Page custom ClarioStartMenu ClarioStartMenuLeave
 !endif
-!insertmacro MUI_PAGE_STARTMENU Application $AppStartMenuFolder
 
 ; 7. Installation page
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW ClarioApplySkin
+!define MUI_PAGE_HEADER_TEXT "Installing Clario"
+!define MUI_PAGE_HEADER_SUBTEXT "Setup is applying your chosen installation options."
 !insertmacro MUI_PAGE_INSTFILES
 
 ; 8. Finish page
 ;
-; Don't auto jump to finish page after installation page,
-; because the installation page has useful info that can be used debug any issues with the installer.
-!define MUI_FINISHPAGE_NOAUTOCLOSE
-; Use show readme button in the finish page as a button create a desktop shortcut
-!define MUI_FINISHPAGE_SHOWREADME
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(createDesktop)"
-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateClarioDesktopShortcut
-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
-; Show run app after installation.
-!define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_FUNCTION RunMainBinary
-!define MUI_FINISHPAGE_RUN_NOTCHECKED
-!define MUI_FINISHPAGE_TITLE "Clario is ready"
-!define MUI_FINISHPAGE_TEXT "Setup completed successfully. Your personal sessions and reports have been retained. Choose whether to create a desktop shortcut or open Clario now."
-!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
-; Allow hooks to `!undef` or redefine the finish page defines above
-!ifmacrodef NSIS_HOOK_PREFINISHPAGE
-  !insertmacro NSIS_HOOK_PREFINISHPAGE
-!endif
-!insertmacro MUI_PAGE_FINISH
+Page custom ClarioFinish ClarioFinishLeave
 
 Function RunMainBinary
   nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
@@ -327,25 +312,15 @@ Function SkipIfPassiveOrUpdating
   ${EndIf}
 FunctionEnd
 
-; Uninstaller Pages
-!define MUI_WELCOMEPAGE_TITLE "Uninstall Clario"
-!define MUI_WELCOMEPAGE_TEXT "Remove the application and its shortcuts from this computer. You can choose whether to remove the marked personal data folder in the next step."
-!define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
-!insertmacro MUI_UNPAGE_WELCOME
-
-; Confirm uninstall page
-!include "${TAURIDIR}\nsis\uninstall-confirm.nsh"
-!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.ConfirmShow
-!define MUI_PAGE_CUSTOMFUNCTION_LEAVE un.ConfirmLeave
-!define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
-!insertmacro MUI_UNPAGE_CONFIRM
+; Uninstaller pages
+UninstPage custom un.ClarioConfirm un.ClarioConfirmLeave
 
 ; 2. Uninstalling Page
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.ClarioApplySkin
+!define MUI_PAGE_HEADER_TEXT "Removing Clario"
+!define MUI_PAGE_HEADER_SUBTEXT "Setup is removing the application and selected data."
 !insertmacro MUI_UNPAGE_INSTFILES
-!define MUI_FINISHPAGE_TITLE "Clario has been removed"
-!define MUI_FINISHPAGE_TEXT "The application and its shortcuts have been removed. Personal sessions are retained unless you explicitly selected their removal."
-!define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
-!insertmacro MUI_UNPAGE_FINISH
+UninstPage custom un.ClarioFinish un.ClarioFinishLeave
 
 ;Languages
 ; PageReinstall reads the misspelled `choowHowToInstall` as a fallback, and makensis warns
@@ -541,9 +516,13 @@ Section Install
 
   ; Create start menu shortcut
   ${If} $UpdateMode = 1
+  ${OrIf} $AppStartMenuFolder == ""
     ReadRegStr $AppStartMenuFolder SHCTX "${UNINSTKEY}" "StartMenuFolder"
   ${EndIf}
-  !insertmacro MUI_STARTMENU_WRITE_BEGIN Application
+  ${If} $AppStartMenuFolder == ""
+    StrCpy $AppStartMenuFolder "${STARTMENUFOLDER}"
+  ${EndIf}
+  ${If} $AppStartMenuFolder != ">"
     Call CreateOrUpdateStartMenuShortcut
     ; Provide a dedicated entry only when the user chose Start menu shortcuts.
     !insertmacro IsShortcutTarget "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
@@ -551,7 +530,8 @@ Section Install
     ${If} $ShortcutTargetMatches = 1
       CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\Uninstall Clario.lnk" "$INSTDIR\uninstall.exe"
     ${EndIf}
-  !insertmacro MUI_STARTMENU_WRITE_END
+  ${EndIf}
+  WriteRegStr SHCTX "${UNINSTKEY}" "StartMenuFolder" "$AppStartMenuFolder"
 
   ; Interactive users explicitly request a desktop shortcut on the finish page.
   ; Silent/passive installs create no desktop shortcut by default.
@@ -669,7 +649,10 @@ Section Uninstall
     !insertmacro DeleteAppUserModelId
 
     ; Remove start menu shortcut
-    !insertmacro MUI_STARTMENU_GETFOLDER Application $AppStartMenuFolder
+    ReadRegStr $AppStartMenuFolder SHCTX "${UNINSTKEY}" "StartMenuFolder"
+    ${If} $AppStartMenuFolder == ""
+      StrCpy $AppStartMenuFolder "${STARTMENUFOLDER}"
+    ${EndIf}
     !insertmacro IsShortcutTarget "$SMPROGRAMS\$AppStartMenuFolder\Uninstall Clario.lnk" "$INSTDIR\uninstall.exe"
     Pop $ShortcutTargetMatches
     ${If} $ShortcutTargetMatches = 1
