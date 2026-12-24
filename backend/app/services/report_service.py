@@ -1,4 +1,6 @@
 from pathlib import Path
+from threading import Lock
+from uuid import uuid4
 
 from app.config.settings import get_settings
 from app.models.validation_models import ValidationResult
@@ -18,13 +20,30 @@ def next_report_number(report_directory: Path) -> int:
     return highest + 1
 
 
+_report_lock = Lock()
+
+
 def create_pdf(result: ValidationResult) -> Path:
+    with _report_lock:
+        return _create_pdf(result)
+
+
+def _create_pdf(result: ValidationResult) -> Path:
     session_directory = SessionRepository().get_session_directory(result.id)
     if session_directory is None:
         session_directory = ensure_session_directory(result.project_name, result.id)
     report_directory = session_directory / "reports"
     report_number = next_report_number(report_directory)
     destination = report_directory / f"report-{report_number}-{result.id[:8]}.pdf"
-    path = PdfReportGenerator().generate(result, destination)
-    ReportRepository().save(result.id, path)
-    return path
+    temporary = destination.with_name(f".{uuid4().hex}.tmp")
+    try:
+        PdfReportGenerator().generate(result, temporary)
+        temporary.replace(destination)
+        try:
+            ReportRepository().save(result.id, destination)
+        except Exception:
+            destination.unlink(missing_ok=True)
+            raise
+        return destination
+    finally:
+        temporary.unlink(missing_ok=True)
