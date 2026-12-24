@@ -1,3 +1,5 @@
+from functools import lru_cache
+from itertools import groupby
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -6,42 +8,66 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics, ttfonts
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.models.validation_models import RuleDiscrepancy, ValidationResult
 from app.reports.base_report_generator import BaseReportGenerator
 
-_TEXT_REPLACEMENTS = str.maketrans({
-    "\u00a0": " ",
-    "\u20b1": "PHP ",
-    "\u2013": "-",
-    "\u2014": "-",
-    "\u2212": "-",
-    "\u00d7": "x",
-    "\u2022": "-",
-    "\u2018": "'",
-    "\u2019": "'",
-    "\u201c": '"',
-    "\u201d": '"',
-    "\u00b0": " deg",
-    "\u2264": "<=",
-    "\u2265": ">=",
-    "\u2248": "~",
-})
+FONT_DIR = Path(__file__).resolve().parent / "fonts"
+FONT_NAMES = ("NotoSans", "NotoSansSC", "NotoEmoji")
+
+
+# ReportLab 4.5.1 emits non-BMP code points as raw hex instead of UTF-16BE
+# in its ToUnicode map. Preserve the CMap structure and correct those entries.
+_original_cmap = ttfonts.makeToUnicodeCMap
+
+
+def unicode_cmap(fontname, subset):
+    cmap = _original_cmap(fontname, subset)
+    for index, codepoint in enumerate(subset):
+        if codepoint > 0xFFFF:
+            encoded = chr(codepoint).encode("utf-16-be").hex().upper()
+            cmap = cmap.replace(f"<{index:02X}> <{codepoint:04X}>", f"<{index:02X}> <{encoded}>")
+    return cmap
+
+
+@lru_cache(maxsize=1)
+def register_fonts() -> dict[str, set[int]]:
+    ttfonts.makeToUnicodeCMap = unicode_cmap
+    coverage: dict[str, set[int]] = {}
+    for name in FONT_NAMES:
+        font = TTFont(name, str(FONT_DIR / f"{name}.ttf"))
+        pdfmetrics.registerFont(font)
+        coverage[name] = set(font.face.charWidths)
+    pdfmetrics.registerFontFamily("NotoSans", normal="NotoSans", bold="NotoSans", italic="NotoSans", boldItalic="NotoSans")
+    return coverage
+
 
 PAGE_WIDTH, _ = landscape(A4)
 CONTENT_WIDTH = PAGE_WIDTH - (20 * mm)
 
 
 def pdf_text(value: object) -> str:
-    """Return text that ReportLab's built-in PDF fonts can safely draw."""
-    text = "" if value is None else str(value)
-    text = text.translate(_TEXT_REPLACEMENTS)
-    return text.encode("latin-1", "replace").decode("latin-1")
+    return "" if value is None else str(value)
 
 
 def pdf_markup(value: object) -> str:
-    return escape(pdf_text(value)).replace("\n", "<br/>")
+    coverage = register_fonts()
+    characters = []
+    for char in pdf_text(value):
+        if char == "\n":
+            characters.append(("NotoSans", char))
+            continue
+        font = next((name for name in FONT_NAMES if ord(char) in coverage[name]), None)
+        # Preserve unsupported code points explicitly, instead of silently substituting '?'.
+        characters.append((font or "NotoSans", char if font else f"[U+{ord(char):04X}]"))
+    fragments = []
+    for font, group in groupby(characters, key=lambda item: item[0]):
+        text = escape("".join(item[1] for item in group)).replace("\n", "<br/>")
+        fragments.append(f'<font name="{font}">{text}</font>')
+    return "".join(fragments)
 
 
 def pdf_paragraph(value: object, style: ParagraphStyle) -> Paragraph:
@@ -64,7 +90,7 @@ def build_table(
     for index, row in enumerate(rows):
         paragraph_rows.append(paragraph_row(row, header_style if index == 0 else body_style))
 
-    table = Table(paragraph_rows, repeatRows=1, colWidths=col_widths, hAlign="LEFT")
+    table = Table(paragraph_rows, repeatRows=1, colWidths=col_widths, hAlign="LEFT", splitInRow=1)
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(header_fill)),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor(header_text)),
@@ -90,23 +116,25 @@ def discrepancy_field(item: RuleDiscrepancy) -> str:
 class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
     def generate(self, data: ValidationResult, destination: Path) -> Path:
         destination.parent.mkdir(parents=True, exist_ok=True)
+        register_fonts()
         styles = getSampleStyleSheet()
         title = ParagraphStyle(
             "ReportTitle",
             parent=styles["Title"],
+            fontName="NotoSans",
             textColor=colors.HexColor("#047857"),
             alignment=TA_CENTER,
             fontSize=16,
             leading=20,
         )
-        section_title = ParagraphStyle("SectionTitle", parent=styles["Heading2"], fontSize=12, leading=15, spaceBefore=4, spaceAfter=6)
-        body = ParagraphStyle("ReportBody", parent=styles["BodyText"], fontSize=7.5, leading=9.5, splitLongWords=1, wordWrap="CJK")
+        section_title = ParagraphStyle("SectionTitle", parent=styles["Heading2"], fontName="NotoSans", fontSize=12, leading=15, spaceBefore=4, spaceAfter=6)
+        body = ParagraphStyle("ReportBody", parent=styles["BodyText"], fontName="NotoSans", fontSize=7.5, leading=9.5, splitLongWords=1, wordWrap="CJK")
         small = ParagraphStyle("ReportSmall", parent=body, fontSize=7, leading=8.5)
-        header = ParagraphStyle("ReportHeader", parent=small, fontName="Helvetica-Bold", textColor=colors.HexColor("#0F172A"))
+        header = ParagraphStyle("ReportHeader", parent=small, fontName="NotoSans", textColor=colors.HexColor("#0F172A"))
         green_header = ParagraphStyle("ReportGreenHeader", parent=header, textColor=colors.HexColor("#065F46"), alignment=TA_CENTER)
         centered_body = ParagraphStyle("ReportCenteredBody", parent=body, alignment=TA_CENTER)
-        detail_title = ParagraphStyle("DetailTitle", parent=styles["Heading3"], fontSize=9.5, leading=12, textColor=colors.HexColor("#0F172A"), spaceBefore=5, spaceAfter=3)
-        label = ParagraphStyle("DetailLabel", parent=small, fontName="Helvetica-Bold", textColor=colors.HexColor("#475569"))
+        detail_title = ParagraphStyle("DetailTitle", parent=styles["Heading3"], fontName="NotoSans", fontSize=9.5, leading=12, textColor=colors.HexColor("#0F172A"), spaceBefore=5, spaceAfter=3)
+        label = ParagraphStyle("DetailLabel", parent=small, fontName="NotoSans", textColor=colors.HexColor("#475569"))
 
         doc = SimpleDocTemplate(
             str(destination),
@@ -198,6 +226,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
                 [[pdf_paragraph(row[0], label), pdf_paragraph(row[1], small), pdf_paragraph(row[2], label), pdf_paragraph(row[3], small)] for row in detail_rows],
                 colWidths=[31 * mm, 100 * mm, 31 * mm, 100 * mm],
                 hAlign="LEFT",
+                splitInRow=1,
             )
             detail_table.setStyle(TableStyle([
                 ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#CBD5E1")),
@@ -214,7 +243,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
 
         def footer(canvas, document):
             canvas.saveState()
-            canvas.setFont("Helvetica", 8)
+            canvas.setFont("NotoSans", 8)
             canvas.setFillColor(colors.HexColor("#64748B"))
             canvas.drawString(10 * mm, 8 * mm, "Generated locally. Original files were not modified.")
             canvas.drawRightString(landscape(A4)[0] - 10 * mm, 8 * mm, f"Page {document.page}")
