@@ -5,7 +5,7 @@ large pull request. Bug reports and suggestions are always welcome.
 
 ## Set up
 
-Follow **Getting Started** in the [README](README.md): Windows, Python 3.12+, Node.js 20-24 and the Rust toolchain for Tauri.
+Follow **Getting Started** in the [README](README.md): Windows, Python 3.12–3.14, Node.js 20–24 and the Rust toolchain for Tauri.
 
 ## Before you open a pull request
 
