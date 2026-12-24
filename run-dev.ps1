@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+& (Join-Path $root "desktop\ensure-rust.ps1")
 $backendDir = Join-Path $root "backend"
 $python = Join-Path $backendDir ".venv\Scripts\python.exe"
 $logDir = Join-Path $backendDir "logs"
