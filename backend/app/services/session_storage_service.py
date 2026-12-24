@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from app.core.paths import atomic_write_text
 from app.config.settings import from_stored_path, get_settings
 from app.models.validation_models import ValidationRequest, ValidationResult
 
@@ -45,8 +46,8 @@ def ensure_session_directory(project_name: str, session_id: str, existing_path: 
     root.mkdir(parents=True, exist_ok=True)
 
     if existing_path:
-        existing = from_stored_path(existing_path)
-        if existing.exists() and existing.is_dir():
+        existing = from_stored_path(existing_path).resolve()
+        if root.resolve() in existing.parents and existing.is_dir():
             _ensure_children(existing)
             return existing
 
@@ -87,10 +88,10 @@ def write_session_files(
         "file_names": result.file_names,
         "files": files or [],
     }
-    (_metadata_path(directory)).write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-    (directory / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    atomic_write_text((_metadata_path(directory)), json.dumps(metadata, indent=2))
+    atomic_write_text((directory / "result.json"), result.model_dump_json(indent=2))
     if request:
-        (directory / "setup.json").write_text(request.model_dump_json(indent=2), encoding="utf-8")
+        atomic_write_text((directory / "setup.json"), request.model_dump_json(indent=2))
 
 
 def read_result_file(directory: Path) -> ValidationResult | None:
