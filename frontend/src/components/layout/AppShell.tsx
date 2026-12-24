@@ -14,6 +14,7 @@ import { SidebarSessionsPanel } from "./sidebar/SidebarSessionsPanel";
 import { SidebarWorkflowPanel } from "./sidebar/SidebarWorkflowPanel";
 import { useSessionLibrary } from "./sidebar/useSessionLibrary";
 import { ThemeSwitcher } from "./ThemeSwitcher";
+import { DesktopSettings } from "./DesktopSettings";
 
 type SidebarView = "sessions" | "workflow";
 
@@ -184,6 +185,7 @@ function AppShellContent() {
           />
         )}
 
+        <DesktopSettings collapsed={collapsed} hasUnsavedSetup={hasUnsavedSetup} />
         <div className={`flex shrink-0 items-center gap-2 ${collapsed ? "flex-col p-2" : "p-3"}`}>
           <ThemeSwitcher collapsed={collapsed} />
           <div title="Your data stays local" className={`min-w-0 overflow-hidden border border-emerald-100 bg-emerald-50 text-emerald-800 transition-all duration-300 ${collapsed ? "grid size-10 shrink-0 place-items-center rounded-xl p-0" : "flex min-h-10 flex-1 items-center rounded-xl px-3"}`}>
