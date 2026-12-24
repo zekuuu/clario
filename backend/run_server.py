@@ -56,6 +56,8 @@ def main() -> None:
         log_file = open(log_dir / "backend.log", "a", encoding="utf-8", buffering=1)  # noqa: SIM115 - lives for the process
         sys.stdout = sys.stdout or log_file
         sys.stderr = sys.stderr or log_file
+    if getattr(sys, "frozen", False) and not settings.session_token:
+        raise RuntimeError("Clario must start the packaged backend with a session credential.")
     # Host is validated to loopback by Settings; never bind to 0.0.0.0.
     uvicorn.run(app, host=settings.host, port=settings.port, log_level=settings.log_level.lower())
 

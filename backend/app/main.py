@@ -1,4 +1,9 @@
+import hashlib
+import hmac
 import logging
+import re
+import sqlite3
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -9,8 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.routes import files, reports, setup, validation
-from app.config.constants import API_PREFIX, APP_DISPLAY_NAME, APP_VERSION
-from app.config.settings import get_settings
+from app.config.constants import API_PREFIX, APP_DISPLAY_NAME, APP_VERSION, MAX_UPLOAD_REQUEST_BYTES
+from app.config.settings import default_data_directory, get_settings
 from app.core.exceptions import AppError
 from app.core.logging import configure_logging
 from app.database.migrations import migrate
@@ -25,7 +30,10 @@ ALLOWED_ORIGINS = (
 )
 # Rejects DNS-rebinding requests whose Host is an attacker domain resolving to 127.0.0.1.
 # "testserver" is the host FastAPI's TestClient uses.
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]
+PACKAGED = getattr(sys, "frozen", False)
+if PACKAGED:
+    ALLOWED_ORIGINS = ALLOWED_ORIGINS[2:]
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"] if PACKAGED else ["127.0.0.1", "localhost", "testserver"]
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
@@ -46,6 +54,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings.log_level)
     ensure_writable_data_directory(settings.data_directory)
+    if PACKAGED and settings.data_directory.resolve() == default_data_directory().resolve() and not any(settings.data_directory.iterdir()):
+        (settings.data_directory / ".clario-data-folder").write_text("Clario private data.", encoding="utf-8")
     migrate()
     yield
 
@@ -54,9 +64,9 @@ _settings = get_settings()
 app = FastAPI(
     title=APP_DISPLAY_NAME,
     version=APP_VERSION,
-    docs_url="/docs" if _settings.enable_docs else None,
+    docs_url="/docs" if _settings.enable_docs and not PACKAGED else None,
     redoc_url=None,
-    openapi_url="/openapi.json" if _settings.enable_docs else None,
+    openapi_url="/openapi.json" if _settings.enable_docs and not PACKAGED else None,
     lifespan=lifespan,
 )
 
@@ -67,6 +77,17 @@ async def reject_cross_site_writes(request: Request, call_next: Callable[[Reques
     origin = request.headers.get("origin")
     if request.method in UNSAFE_METHODS and origin is not None and origin not in ALLOWED_ORIGINS:
         return JSONResponse(status_code=403, content={"code": "FORBIDDEN_ORIGIN", "detail": "Request origin is not allowed."})
+    token = get_settings().session_token
+    if request.url.path.startswith(API_PREFIX + "/") and (PACKAGED or token):
+        supplied = request.headers.get("authorization", "")
+        if not token or not hmac.compare_digest(supplied.encode(), f"Bearer {token}".encode()):
+            return JSONResponse(status_code=401, content={"code": "UNAUTHORIZED", "detail": "Clario session authentication failed."})
+    if request.url.path == API_PREFIX + "/files/upload" and request.method == "POST":
+        length = request.headers.get("content-length")
+        if length is None or not length.isdecimal():
+            return JSONResponse(status_code=411, content={"code": "LENGTH_REQUIRED", "detail": "Upload size must be known."})
+        if int(length) > MAX_UPLOAD_REQUEST_BYTES:
+            return JSONResponse(status_code=413, content={"code": "UPLOAD_TOO_LARGE", "detail": "The combined upload exceeds 105 MB."})
     return await call_next(request)
 
 
@@ -75,7 +96,7 @@ app.add_middleware(
     allow_origins=list(ALLOWED_ORIGINS),
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Content-Type", "Accept", "Cache-Control", "Pragma"],
+    allow_headers=["Content-Type", "Accept", "Cache-Control", "Pragma", "Authorization"],
     expose_headers=["Content-Disposition", "X-Report-Filename"],
 )
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
@@ -90,8 +111,18 @@ async def handle_app_error(request: Request, error: AppError) -> JSONResponse:
 
 
 @app.get("/health", tags=["system"])
-async def health() -> dict[str, str]:
-    return {"status": "ok", "service": APP_DISPLAY_NAME, "version": APP_VERSION}
+async def health(challenge: str | None = None) -> dict[str, str]:
+    result = {"status": "ok", "service": APP_DISPLAY_NAME, "version": APP_VERSION}
+    token = get_settings().session_token
+    if token and challenge and re.fullmatch(r"[0-9a-f]{64}", challenge):
+        result["proof"] = hmac.new(token.encode(), challenge.encode(), hashlib.sha256).hexdigest()
+    return result
+
+
+@app.exception_handler(sqlite3.DatabaseError)
+async def handle_database_error(request: Request, error: sqlite3.DatabaseError) -> JSONResponse:
+    logging.getLogger("clario").error("Database operation failed: %s", type(error).__name__)
+    return JSONResponse(status_code=503, content={"code": "DATABASE_UNAVAILABLE", "detail": "Clario could not access its local database. Close other instances and try again."})
 
 
 app.include_router(files.router, prefix=API_PREFIX)
