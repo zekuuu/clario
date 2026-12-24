@@ -66,9 +66,9 @@ Built for workflows where accuracy matters, Clario helps teams identify inconsis
 
 # Download
 
-Get the latest Windows setup from the [Releases page](https://github.com/zekuuu/clario/releases). Run `Clario_<version>_x64-setup.exe` and choose **Just me** (no admin rights needed) or **Everyone on this PC**.
+Get the latest Windows setup from the [Releases page](https://github.com/zekuuu/clario/releases). Run `Clario_<version>_x64-setup.exe` and choose **Just me** or **Everyone on this PC**. Windows may request elevation for the installation.
 
-The setup is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. Each release includes a `.sha256` file so you can verify the download with `Get-FileHash`. Clario never sends your data over the network; there are no automatic updates yet, so download new versions from the Releases page.
+The setup is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. Each release includes a `.sha256` file so you can verify the download with `Get-FileHash`. Clario keeps spreadsheet data local. Open **Settings & updates** to check GitHub for signed updates manually. Startup checks and preview releases are optional; downloads and installation always require your approval.
 
 ---
 
@@ -420,7 +420,7 @@ Results Processing
 Report Generation
 ```
 
-The React UI (Vite, inside the Tauri window) talks to a local FastAPI service at `http://127.0.0.1:8766/api/v1`. Sessions, uploaded working copies, generated PDFs and logs are stored in the `data` folder of the installation (for example `C:\Users\<you>\AppData\Local\Clario\data`). Running from source uses `backend/data/`. `CLARIO_DATA_DIRECTORY` overrides both. Nothing is sent over the network.
+The React UI (Vite, inside the Tauri window) talks to a local FastAPI service at `http://127.0.0.1:8766/api/v1`. Sessions, uploaded working copies, generated PDFs and logs are stored under the current Windows account in `%LOCALAPPDATA%\Clario\data`. Running from source uses `backend/data/`. `CLARIO_DATA_DIRECTORY` is a developer override. The packaged service requires a per-launch credential and uses loopback connections only. Spreadsheet contents are processed locally. Supported sheets are limited to 200,000 rows, 500 columns and 2 million cells. XLSX archives are limited to 200 MB expanded; uploads are limited to 50 MB per file and 105 MB combined. CSV supports comma, semicolon and tab delimiters, UTF-8 or Windows-1252. Numeric fields use commas for thousands, periods for decimals, and percentages as fractions. Ambiguous or invalid numbers are rejected. Recalculate formulas in Excel and save before comparison.
 
 Versions before the installer kept their data in `~/.clario`. On first start the app offers to move or copy that data into the new folder, or to start fresh; the original is only removed if you choose **Move here**.
 
@@ -428,7 +428,7 @@ Versions before the installer kept their data in `~/.clario`. On first start the
 
 # Getting Started
 
-Requirements: Windows, Python 3.12+, Node.js 20–24, and the Rust toolchain for Tauri.
+Requirements: Windows, Python 3.12–3.14, Node.js 20–24, and the Rust toolchain for Tauri.
 
 ```powershell
 # Backend
@@ -438,7 +438,7 @@ python -m venv .venv
 
 # Frontend
 cd ..\frontend
-npm install
+npm ci
 
 # Run backend + desktop shell together (from the repo root)
 cd ..
@@ -449,13 +449,13 @@ cd ..
 
 To build the installer, run `.\build-desktop.ps1` from the repo root. It packages the backend with PyInstaller into a sidecar (`desktop/tauri/binaries/`), then runs `tauri build` with `desktop/tauri/tauri.bundle.conf.json`, producing a single `Clario_<version>_x64-setup.exe`, copied to `releases/<version>/`.
 
-GitHub releases: bump the application versions, commit, then push a matching tag (`git tag v0.1.0 && git push origin v0.1.0`). The Release workflow builds the setup, attaches it and its SHA-256 checksum to a draft pre-release, and commits both files to `releases/<version>/` on the default branch. Publish the draft from the GitHub Releases page. The packaged app starts the backend itself, shows the window once `/health` answers, and stops the backend when it exits; the backend also exits on its own if the app process dies.
+GitHub releases: bump the application versions, commit, then push a matching tag (for example, `git tag v0.1.1` followed by `git push origin v0.1.1`). The Release workflow builds the setup, attaches it, its SHA-256 checksum, signed updater signature and latest.json manifest to a draft pre-release, and retains the files as release assets. Run the workflow manually (workflow_dispatch) to build test artifacts without creating a release. Tagged releases require the update signing secrets. Publish the draft from the GitHub Releases page. The packaged app starts the backend itself, shows the window immediately with a startup screen until `/health` answers, and stops the backend when it exits; the backend also exits on its own if the app process dies.
 
-The setup wizard lets the user choose the install folder and whether to install for themselves (no admin rights) or for everyone (Program Files). For an all-users install, setup grants the Users group write access to the `data` folder only, and every Windows account on that PC shares the same sessions. Updates and uninstalls keep the `data` folder unless the user ticks **Also delete my sessions and reports** in the uninstaller (hooks: `desktop/tauri/installer-hooks.nsh`).
+The branded setup wizard lets the user choose the installation scope, folder, Start menu shortcuts, desktop shortcut and whether to launch Clario. A dedicated uninstall.exe is available in the installation folder and in the Start menu when shortcuts are enabled. Existing installations offer an in-place update, repair or removal. In-place updates preserve the installation folder, scope, shortcuts and saved sessions. Both install scopes keep sessions private to each Windows account. Updates and ordinary uninstalls preserve the data. A per-user uninstall can explicitly remove a marked Clario data folder; machine-wide uninstalls preserve every user's sessions. Earlier custom/shared installations retain their old data folder. Back up the entire old data folder. For an earlier private custom installation, copy that data folder to `%LOCALAPPDATA%\Clario\data` while Clario is closed, only if the destination is empty. Data from shared installations should be transferred by its owner individually. WebView2 installation may require internet access if the runtime is missing.
 
 Scripted installs: `Clario_<version>_x64-setup.exe /S /CurrentUser` (or `/AllUsers`) and `uninstall.exe /S [/DELETEAPPDATA]`. In silent mode the folder comes from the install scope; choosing a custom folder is done in the wizard.
 
-See [docs/dev-troubleshooting.md](docs/dev-troubleshooting.md) for common setup problems.
+See [docs/dev-troubleshooting.md](docs/dev-troubleshooting.md) for common setup problems and [docs/updates.md](docs/updates.md) for update preferences, signing and release verification.
 
 ---
 
@@ -475,4 +475,4 @@ The e2e suite mocks the backend and starts Vite on port 1420 automatically. Run 
 - Bug reports and suggestions: [open an issue](https://github.com/zekuuu/clario/issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a pull request.
 - Security problems: report them privately as described in [SECURITY.md](SECURITY.md).
 - Release history: [CHANGELOG.md](CHANGELOG.md).
-- Released under the [MIT License](LICENSE).
+- Released under the [MIT License](LICENSE). The installer includes [third-party notices](THIRD_PARTY_NOTICES.txt) and font license files.
