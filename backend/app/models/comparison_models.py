@@ -163,7 +163,7 @@ class RuleDiscrepancy(BaseModel):
 
 
 class ValidationResult(BaseModel):
-    id: str
+    id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     project_name: str
     preset: PresetType
     created_at: str
