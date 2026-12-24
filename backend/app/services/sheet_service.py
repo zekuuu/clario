@@ -1,10 +1,15 @@
+import csv
 from functools import lru_cache
 from pathlib import Path
+from zipfile import ZipFile
+from xml.etree.ElementTree import iterparse
 from typing import Any
 
 import pandas as pd
 
-from app.extractors.csv_extractor import CsvExtractor
+from app.config.constants import MAX_SHEETS, MAX_SHEET_ROWS, MAX_SHEET_COLUMNS, MAX_SHEET_CELLS, MAX_WORKBOOK_EXPANDED_BYTES
+from app.core.exceptions import AppError
+from app.extractors.csv_extractor import CsvExtractor, csv_format, read_csv
 from app.extractors.excel_extractor import ExcelExtractor
 from app.models.file_models import SheetInfo
 from app.normalizers.text_normalizer import normalize_text
@@ -22,12 +27,16 @@ def _clean_header_value(value: object) -> str:
 
 def clean_headers(values: list[object]) -> list[str]:
     headers: list[str] = []
-    counts: dict[str, int] = {}
+    used: set[str] = set()
     for index, value in enumerate(values):
         base = _clean_header_value(value) or f"Column {index + 1}"
-        count = counts.get(base.casefold(), 0) + 1
-        counts[base.casefold()] = count
-        headers.append(base if count == 1 else f"{base} ({count})")
+        label = base
+        count = 2
+        while label.casefold() in used:
+            label = f"{base} ({count})"
+            count += 1
+        used.add(label.casefold())
+        headers.append(label)
     return headers
 
 
@@ -40,7 +49,7 @@ def _merged_ranges(path: Path, sheet_name: str) -> tuple[tuple[int, int, int, in
         return tuple(workbook.sheet_by_name(sheet_name).merged_cells)
     if path.suffix.lower() == ".xlsx":
         import openpyxl
-        workbook = openpyxl.load_workbook(path, read_only=False, data_only=True)
+        workbook = openpyxl.load_workbook(path, read_only=False, data_only=True, keep_links=False)
         try:
             worksheet = workbook[sheet_name]
             return tuple((cell.min_row - 1, cell.max_row, cell.min_col - 1, cell.max_col) for cell in worksheet.merged_cells.ranges)
@@ -100,10 +109,12 @@ def detect_header_index(frame: pd.DataFrame) -> int:
 
 
 def inspect_header(path: Path, sheet_name: str, header_row: int) -> tuple[list[str], list[dict[str, object]]]:
-    frames = CsvExtractor().extract(path) if path.suffix.lower() == ".csv" else ExcelExtractor().extract(path)
-    if sheet_name not in frames:
-        raise ValueError("Sheet not found")
-    frame = frames[sheet_name]
+    if path.suffix.lower() == ".csv":
+        if sheet_name != "CSV":
+            raise ValueError("Sheet not found")
+        frame = read_csv(path)
+    else:
+        frame = ExcelExtractor().extract_sheet(path, sheet_name)
     index = header_row - 1
     if index < 0 or index >= len(frame):
         raise ValueError("Header row is outside the worksheet")
@@ -135,11 +146,49 @@ def _make_basic_sheet_info(name: str, row_count: int, column_count: int, rows: l
     )
 
 
+def ensure_sheet_size(rows: int, columns: int) -> None:
+    if rows > MAX_SHEET_ROWS or columns > MAX_SHEET_COLUMNS or rows * columns > MAX_SHEET_CELLS:
+        raise AppError("The worksheet exceeds Clario's row, column or cell limit.", "SHEET_TOO_LARGE", 413)
+
+
+def ensure_xlsx_archive(path: Path) -> None:
+    with ZipFile(path) as archive:
+        members = archive.infolist()
+        if len(members) > 10_000 or sum(member.file_size for member in members) > MAX_WORKBOOK_EXPANDED_BYTES:
+            raise AppError("The workbook exceeds the expanded size limit.", "WORKBOOK_TOO_LARGE", 413)
+        if any("vbaproject" in member.filename.casefold() for member in members):
+            raise AppError("Macro-enabled workbooks are not supported.", "UNSUPPORTED_FILE", 415)
+        # Dimension declarations are editable. Check actual cells and coordinates
+        # before openpyxl/pandas allocate a worksheet-shaped structure.
+        from openpyxl.utils.cell import coordinate_to_tuple
+        for member in members:
+            if not member.filename.startswith("xl/worksheets/") or not member.filename.endswith(".xml") or "/_rels/" in member.filename:
+                continue
+            count = 0
+            max_row = max_col = 0
+            with archive.open(member) as stream:
+                for _, element in iterparse(stream, events=("end",)):
+                    if element.tag.endswith("}c"):
+                        count += 1
+                        ref = element.attrib.get("r")
+                        if ref:
+                            row, col = coordinate_to_tuple(ref)
+                            max_row, max_col = max(max_row, row), max(max_col, col)
+                        ensure_sheet_size(max_row, max_col)
+                        if count > MAX_SHEET_CELLS:
+                            raise AppError("The worksheet exceeds Clario's cell limit.", "SHEET_TOO_LARGE", 413)
+                    element.clear()
+
+
+
 def _inspect_xlsx_sheets(path: Path) -> list[SheetInfo]:
+    ensure_xlsx_archive(path)
     import openpyxl
-    workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    workbook = openpyxl.load_workbook(path, read_only=True, data_only=True, keep_links=False)
     try:
         result: list[SheetInfo] = []
+        if len(workbook.worksheets) > MAX_SHEETS:
+            raise AppError("The workbook contains too many worksheets.", "WORKBOOK_TOO_LARGE", 413)
         for worksheet in workbook.worksheets:
             # Files written without a <dimension> tag report max_row/max_column as None in
             # read-only mode, so recompute instead of trusting the stored size.
@@ -148,6 +197,7 @@ def _inspect_xlsx_sheets(path: Path) -> list[SheetInfo]:
                 worksheet.calculate_dimension(force=True)
             row_count = worksheet.max_row or 0
             column_count = worksheet.max_column or 0
+            ensure_sheet_size(row_count, column_count)
             rows = list(
                 worksheet.iter_rows(
                     min_row=1,
@@ -156,7 +206,10 @@ def _inspect_xlsx_sheets(path: Path) -> list[SheetInfo]:
                     values_only=True,
                 )
             ) if row_count and column_count else []
-            result.append(_make_basic_sheet_info(worksheet.title, row_count, column_count, rows))
+            info = _make_basic_sheet_info(worksheet.title, row_count, column_count, rows)
+            info.hidden = worksheet.sheet_state != "visible"
+            info.warnings = ["Excel formulas use their last saved result. Recalculate and save the workbook before comparing."]
+            result.append(info)
         return result
     finally:
         workbook.close()
@@ -167,8 +220,11 @@ def _inspect_xls_sheets(path: Path) -> list[SheetInfo]:
     workbook = xlrd.open_workbook(path, on_demand=True)
     try:
         result: list[SheetInfo] = []
+        if len(workbook.sheet_names()) > MAX_SHEETS:
+            raise AppError("The workbook contains too many worksheets.", "WORKBOOK_TOO_LARGE", 413)
         for name in workbook.sheet_names():
             worksheet = workbook.sheet_by_name(name)
+            ensure_sheet_size(worksheet.nrows, worksheet.ncols)
             rows = [worksheet.row_values(row_index, 0, worksheet.ncols) for row_index in range(min(worksheet.nrows, SHEET_PREVIEW_ROW_LIMIT))]
             result.append(_make_basic_sheet_info(name, worksheet.nrows, worksheet.ncols, rows))
         return result
@@ -177,15 +233,16 @@ def _inspect_xls_sheets(path: Path) -> list[SheetInfo]:
 
 
 def _inspect_csv_sheet(path: Path) -> list[SheetInfo]:
-    try:
-        frame = pd.read_csv(path, header=None, dtype=object, encoding="utf-8-sig", nrows=SHEET_PREVIEW_ROW_LIMIT)
-    except UnicodeDecodeError:
-        frame = pd.read_csv(path, header=None, dtype=object, encoding="latin-1", nrows=SHEET_PREVIEW_ROW_LIMIT)
-    try:
-        with path.open("r", encoding="utf-8-sig", errors="ignore") as handle:
-            row_count = sum(1 for _ in handle)
-    except OSError:
-        row_count = len(frame)
+    frame = read_csv(path, SHEET_PREVIEW_ROW_LIMIT)
+    encoding, delimiter = csv_format(path)
+    with path.open("r", encoding=encoding, errors="replace", newline="") as handle:
+        row_count = 0
+        for row in csv.reader(handle, delimiter=delimiter):
+            if not row:
+                continue
+            row_count += 1
+            ensure_sheet_size(row_count, max(len(row), len(frame.columns)))
+    ensure_sheet_size(row_count, len(frame.columns))
     return [_make_basic_sheet_info("CSV", row_count, len(frame.columns), frame.values.tolist())]
 
 
