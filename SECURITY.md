@@ -22,7 +22,7 @@ and the advisory is published once a fix is available.
 ## Scope
 
 Clario runs entirely on the user's PC. The desktop app starts a local FastAPI service that listens on `127.0.0.1` only,
-rejects requests from foreign origins and hosts, and sends nothing over the network. Reports are most useful when they cover:
+authenticates packaged API requests with a per-launch credential and rejects requests from foreign origins and hosts. Spreadsheet data stays on the PC. Reports are most useful when they cover:
 
 - another web page or local process reaching the backend API
 - reading or writing files outside the Clario `data` folder (path traversal, unsafe file names)
