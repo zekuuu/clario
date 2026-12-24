@@ -1,12 +1,12 @@
 ; Tauri NSIS English strings (copied from the bundler for this CLI version).
-; Only deleteAppData is changed: the uninstall checkbox also removes <install folder>\data (see installer-hooks.nsh).
+; Only deleteAppData is changed: the uninstall checkbox can also remove marked per-user data (see installer-hooks.nsh).
 LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall components"
-LangString alreadyInstalled ${LANG_ENGLISH} "Already Installed"
+LangString alreadyInstalled ${LANG_ENGLISH} "Manage existing Clario installation"
 LangString alreadyInstalledLong ${LANG_ENGLISH} "${PRODUCTNAME} ${VERSION} is already installed. Select the operation you want to perform and click Next to continue."
 LangString appRunning ${LANG_ENGLISH} "${PRODUCTNAME} is running! Please close it first then try again."
 LangString appRunningOkKill ${LANG_ENGLISH} "${PRODUCTNAME} is running!$\nClick OK to kill it"
-LangString chooseMaintenanceOption ${LANG_ENGLISH} "Choose the maintenance option to perform."
-LangString choowHowToInstall ${LANG_ENGLISH} "Choose how you want to install ${PRODUCTNAME}."
+LangString chooseMaintenanceOption ${LANG_ENGLISH} "Choose repair or removal of your existing installation."
+LangString choowHowToInstall ${LANG_ENGLISH} "Choose how to update or reinstall ${PRODUCTNAME}."
 LangString createDesktop ${LANG_ENGLISH} "Create desktop shortcut"
 LangString dontUninstall ${LANG_ENGLISH} "Do not uninstall"
 LangString dontUninstallDowngrade ${LANG_ENGLISH} "Do not uninstall (Downgrading without uninstall is disabled for this installer)"
@@ -26,4 +26,4 @@ LangString webview2DownloadSuccess ${LANG_ENGLISH} "WebView2 bootstrapper downlo
 LangString webview2Downloading ${LANG_ENGLISH} "Downloading WebView2 bootstrapper..."
 LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $1"
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 installed successfully"
-LangString deleteAppData ${LANG_ENGLISH} "Also delete my sessions and reports (the data folder)"
+LangString deleteAppData ${LANG_ENGLISH} "Also remove my saved sessions and reports (per-user only)"

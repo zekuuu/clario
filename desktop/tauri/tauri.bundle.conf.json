@@ -12,8 +12,29 @@
         "installerHooks": "installer-hooks.nsh",
         "customLanguageFiles": {
           "English": "nsis/English.nsh"
-        }
-      }
-    }
+        },
+        "template": "nsis/installer.nsi",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "nsis/branding/install-header.bmp",
+        "uninstallerHeaderImage": "nsis/branding/uninstall-header.bmp",
+        "sidebarImage": "nsis/branding/welcome.bmp",
+        "startMenuFolder": "Clario"
+      },
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "allowDowngrades": false
+    },
+    "resources": {
+      "../../LICENSE": "LICENSE",
+      "../../THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt",
+      "../../backend/app/reports/fonts/notosans-OFL.txt": "font-licenses/notosans-OFL.txt",
+      "../../backend/app/reports/fonts/notosanssc-OFL.txt": "font-licenses/notosanssc-OFL.txt",
+      "../../backend/app/reports/fonts/notoemoji-OFL.txt": "font-licenses/notoemoji-OFL.txt",
+      "nsis/LICENSE-tauri.txt": "installer-licenses/LICENSE-tauri.txt"
+    },
+    "createUpdaterArtifacts": true
   }
 }
