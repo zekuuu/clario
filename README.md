@@ -25,7 +25,7 @@ A desktop application for comparing, validating, and auditing spreadsheet data t
 
 <p align="center">
 <a href="https://github.com/zekuuu/clario/actions/workflows/ci.yml"><img src="https://github.com/zekuuu/clario/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-<a href="https://github.com/zekuuu/clario/releases"><img src="https://img.shields.io/github/v/release/zekuuu/clario?include_prereleases&label=release" alt="Latest release"></a>
+<a href="https://github.com/zekuuu/clario/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/pre--release-v0.1.1-0F766E" alt="Clario v0.1.1 pre-release"></a>
 <a href="LICENSE"><img src="https://img.shields.io/github/license/zekuuu/clario" alt="License: MIT"></a>
 </p>
 
@@ -66,7 +66,9 @@ Built for workflows where accuracy matters, Clario helps teams identify inconsis
 
 # Download
 
-Get the latest Windows setup from the [Releases page](https://github.com/zekuuu/clario/releases). Run `Clario_<version>_x64-setup.exe` and choose **Just me** or **Everyone on this PC**. Windows may request elevation for the installation.
+**[Download Clario v0.1.1 for Windows (x64)](https://github.com/zekuuu/clario/releases/download/v0.1.1/Clario_0.1.1_x64-setup.exe)**
+
+See the [v0.1.1 pre-release notes](https://github.com/zekuuu/clario/releases/tag/v0.1.1) or [all releases](https://github.com/zekuuu/clario/releases). Run the setup and choose **Only me** or **All Windows users**. Windows may request elevation for the installation.
 
 The setup is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. Each release includes a `.sha256` file so you can verify the download with `Get-FileHash`. Clario keeps spreadsheet data local. Open **Settings & updates** to check GitHub for signed updates manually. Startup checks and preview releases are optional; downloads and installation always require your approval.
 
