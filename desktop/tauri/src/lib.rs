@@ -1,3 +1,5 @@
+mod updates;
+
 use std::net::{SocketAddr, TcpStream};
 use std::process::{Child, Command};
 use std::sync::Mutex;
@@ -12,6 +14,15 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The sidecar process this app started (None in dev, or when a backend was already running).
 struct Backend(Mutex<Option<Child>>);
+struct SessionToken(String);
+
+#[tauri::command]
+fn backend_session_token(window: tauri::WebviewWindow, token: tauri::State<'_, SessionToken>) -> Result<String, String> {
+    if window.label() != "main" || cfg!(debug_assertions) {
+        return Err("Backend credential is unavailable.".into());
+    }
+    Ok(token.0.clone())
+}
 
 fn backend_ready() -> bool {
     let addr: SocketAddr = BACKEND_ADDR.parse().expect("valid backend address");
@@ -19,8 +30,26 @@ fn backend_ready() -> bool {
     TcpStream::connect_timeout(&addr, Duration::from_millis(300)).is_ok()
 }
 
+#[tauri::command]
+fn restart_backend(window: tauri::WebviewWindow, state: tauri::State<'_, Backend>, token: tauri::State<'_, SessionToken>) -> Result<(), String> {
+    if window.label() != "main" || cfg!(debug_assertions) {
+        return Ok(());
+    }
+    let mut child = state.0.lock().map_err(|_| "Backend state unavailable.")?;
+    if let Some(process) = child.as_mut() {
+        if process.try_wait().map_err(|error| error.to_string())?.is_none() {
+            return Ok(());
+        }
+    }
+    if backend_ready() {
+        return Err("Port 8766 is already in use. Close the other local service and try again.".into());
+    }
+    *child = Some(spawn_backend(&token.0).map_err(|error| error.to_string())?);
+    Ok(())
+}
+
 /// Tauri copies `externalBin` sidecars next to the main executable without the target-triple suffix.
-fn spawn_backend() -> std::io::Result<Child> {
+fn spawn_backend(token: &str) -> std::io::Result<Child> {
     let exe = std::env::current_exe()?;
     let dir = exe
         .parent()
@@ -30,6 +59,9 @@ fn spawn_backend() -> std::io::Result<Child> {
     let mut command = Command::new(binary);
     // The backend exits on its own if this process dies without running the exit handler.
     command.arg("--parent-pid").arg(std::process::id().to_string());
+    command.env("CLARIO_SESSION_TOKEN", token);
+    command.env("CLARIO_HOST", "127.0.0.1");
+    command.env("CLARIO_PORT", "8766");
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -64,7 +96,17 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
+        .manage(updates::Updates::default())
         .manage(Backend(Mutex::new(None)))
+        .manage(SessionToken(format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple())))
+        .invoke_handler(tauri::generate_handler![
+            backend_session_token, restart_backend,
+            updates::check_update, updates::download_update, updates::cancel_update_download,
+            updates::discard_update, updates::install_update, updates::open_release_page,
+            updates::open_installation_folder, updates::open_data_folder, updates::open_uninstaller
+        ])
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))?;
@@ -73,7 +115,7 @@ pub fn run() {
 
             // In development run-dev.ps1 owns the backend (with --reload); only release builds start the sidecar.
             if !cfg!(debug_assertions) && !backend_ready() {
-                match spawn_backend() {
+                match spawn_backend(&app.state::<SessionToken>().0) {
                     Ok(child) => *app.state::<Backend>().0.lock().expect("backend state") = Some(child),
                     Err(error) => eprintln!("failed to start the Clario backend: {error}"),
                 }
