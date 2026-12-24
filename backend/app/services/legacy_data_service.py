@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 from typing import Literal
 
+from app.core.paths import atomic_write_text
 from app.config.settings import CLARIO_DATABASE_NAME, get_settings
 from app.core.exceptions import AppError
 from app.database.connection import database
@@ -109,7 +110,7 @@ def _rewrite_paths(target: Path) -> None:
         for item in metadata.get("files") or []:
             if isinstance(item, dict) and "path" in item:
                 item["path"] = _relative_to_legacy(item["path"])
-        metadata_file.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+        atomic_write_text(metadata_file, json.dumps(metadata, indent=2))
 
 
 def apply_legacy_action(action: LegacyAction) -> dict[str, object]:
