@@ -25,12 +25,12 @@ Each release also has a `.sha256` file. To check your download, run `Get-FileHas
 - **Build your own checks:** map fields between files and set the comparison rules in the Comparison Builder.
 - **Export reports:** save a PDF with the summary and every discrepancy found.
 - **Pick up where you left off:** sessions keep your files, setup and results.
-- **Stays on your PC:** nothing is sent over the internet.
+- **Stays on your PC:** spreadsheet files, sessions and reports stay local. Optional update checks contact GitHub.
 
 ## Install
 
 1. Download and run the setup.
-2. Choose **Just me** or **Everyone on this PC**. Windows may request elevation.
+2. Choose **Only me** or **All Windows users**. Windows may request elevation.
 3. Choose the installation folder and shortcuts, or keep the defaults. If Clario is already installed, the wizard offers an in-place update or maintenance.
 4. Start Clario from the Start menu.
 
