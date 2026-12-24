@@ -5,7 +5,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [0.1.1] - Unreleased
 
-First published pre-release of the Windows desktop app. (A `v0.1.0` tag was created earlier but never released.)
+### Installation and updates
+
+- Added Settings & updates with manual checks, optional startup checks, preview release selection, verified downloads, cancellation and installation confirmation.
+- Added signed update manifests and interactive Windows upgrade and repair choices.
+- Branded installer and uninstaller pages, optional shortcuts, uninstall entry and per-user data-retention controls.
+
+### Release hardening
+
+- Authenticate the packaged local service and verify its identity before sending spreadsheet data.
+- Keep data private to the Windows account, including machine-wide installs.
+- Reject ambiguous numeric values, preserve unique column labels and support CSV delimiter/encoding detection.
+- Bound workbook resources, paginate row tables and clean up failed upload batches.
+- Embed Unicode fonts in PDFs and split large report rows across pages.
+- Pin audited dependencies, include third-party notices and build release assets without committing binaries to the repository.
+
+
+Planned first public pre-release of the Windows desktop app. (A `v0.1.0` tag was created earlier but never released.)
 
 ### Added
 
@@ -24,5 +40,5 @@ First published pre-release of the Windows desktop app. (A `v0.1.0` tag was crea
 ### Known limitations
 
 - Windows only, and the setup is not code-signed yet.
-- No automatic updates: download new versions from the Releases page.
+- Update checks require internet connectivity; downloading and installing remain user-controlled.
 - The first start can take up to a minute while the local service starts.
