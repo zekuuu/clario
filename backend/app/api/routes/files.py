@@ -6,7 +6,7 @@ from app.models.comparison_models import DataSourcePreview
 from app.models.file_models import UploadedFile
 from app.schemas.file_schemas import DataSourcePreviewRequest, HeaderInspectionRequest
 from app.services.extraction_service import preview_data_source
-from app.services.file_service import get_file, save_upload
+from app.services.file_service import discard_upload, get_file, save_upload
 from app.services.sheet_service import inspect_header, inspect_sheets
 
 router = APIRouter(prefix="/files", tags=["files"])
@@ -22,15 +22,26 @@ async def upload_files(files: list[UploadFile] = File(...)) -> list[UploadedFile
     if not 1 <= len(files) <= MAX_FILES_PER_SESSION:
         raise AppError(f"Choose between 1 and {MAX_FILES_PER_SESSION} files.", "INVALID_FILE_COUNT", 422)
     results = []
-    for upload in files:
-        identifier, name, path, size = await save_upload(upload)
-        try:
-            sheets = inspect_sheets(path)
-        except Exception as error:
-            path.unlink(missing_ok=True)
-            raise AppError(f"Could not read {name}. The file may be corrupted.", "FILE_PARSE_ERROR", 422) from error
-        results.append(UploadedFile(id=identifier, name=name, extension=path.suffix.lower(), size=size, sheets=sheets))
-    return results
+    saved_ids: list[str] = []
+    try:
+        for upload in files:
+            identifier, name, path, size = await save_upload(upload)
+            saved_ids.append(identifier)
+            try:
+                sheets = inspect_sheets(path)
+            except AppError:
+                raise
+            except Exception as error:
+                raise AppError(f"Could not read {name}. The file may be corrupted.", "FILE_PARSE_ERROR", 422) from error
+            results.append(UploadedFile(id=identifier, name=name, extension=path.suffix.lower(), size=size, sheets=sheets))
+        return results
+    except Exception:
+        for file_id in saved_ids:
+            discard_upload(file_id)
+        raise
+    finally:
+        for upload in files:
+            await upload.close()
 
 
 @router.post("/data-source-preview", response_model=DataSourcePreview)
