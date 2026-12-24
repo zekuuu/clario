@@ -10,5 +10,10 @@ class ExcelExtractor(BaseExtractor[dict[str, pd.DataFrame]]):
         return path.suffix.lower() in {".xlsx", ".xls"}
 
     def extract(self, path: Path) -> dict[str, pd.DataFrame]:
-        workbook = pd.ExcelFile(path)
-        return {name: pd.read_excel(path, sheet_name=name, header=None, dtype=object) for name in workbook.sheet_names}
+        with pd.ExcelFile(path) as workbook:
+            return {name: self.extract_sheet(path, name) for name in workbook.sheet_names}
+
+    def extract_sheet(self, path: Path, sheet_name: str) -> pd.DataFrame:
+        options = {"keep_links": False} if path.suffix.lower() == ".xlsx" else {}
+        with pd.ExcelFile(path, engine_kwargs=options) as workbook:
+            return pd.read_excel(workbook, sheet_name=sheet_name, header=None, dtype=object, keep_default_na=False, na_values=[""])
