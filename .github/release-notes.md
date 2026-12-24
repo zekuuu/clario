@@ -30,8 +30,8 @@ Each release also has a `.sha256` file. To check your download, run `Get-FileHas
 ## Install
 
 1. Download and run the setup.
-2. Choose **Just me** (no admin rights needed) or **Everyone on this PC**.
-3. Choose the install folder, or keep the default.
+2. Choose **Just me** or **Everyone on this PC**. Windows may request elevation.
+3. Choose the installation folder and shortcuts, or keep the defaults. If Clario is already installed, the wizard offers an in-place update or maintenance.
 4. Start Clario from the Start menu.
 
 > [!IMPORTANT]
@@ -39,15 +39,16 @@ Each release also has a `.sha256` file. To check your download, run `Get-FileHas
 
 ## Where your data is stored
 
-Sessions, uploaded copies and reports are kept in the `data` folder inside the install folder.
+Sessions, uploaded copies and reports are kept in `%LOCALAPPDATA%\Clario\data`, private to your Windows account.
 - **Updating:** installing a new version over the old one keeps your data.
-- **Uninstalling:** your data is kept unless you tick **Also delete my sessions and reports**.
-- **Everyone on this PC:** in this mode, all Windows accounts on the PC share the same sessions.
+- **Uninstalling:** your data is kept unless you explicitly remove the marked data folder in a per-user uninstall.
+- **Everyone on this PC:** the binaries are shared, but each Windows account has its own sessions. Machine-wide uninstall keeps personal data.
+- **WebView2:** installation needs internet access if the runtime is missing.
 
 Used an earlier development build? Clario finds the old data in `%USERPROFILE%\.clario` on first start and offers to **move** it, **copy** it, or **start fresh**.
 
 ## Known limitations
 
 - Windows only.
-- No automatic updates yet: download new versions from this page.
+- Use Settings & updates in Clario for signed updates. Automatic startup checks and preview releases are optional.
 - The first start can take up to a minute while the local service starts.
