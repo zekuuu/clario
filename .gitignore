@@ -36,3 +36,6 @@ Thumbs.db
 /sample_files/
 desktop/tauri/binaries/
 backend/build/
+
+# Locally built setup artifacts; distribute through GitHub Releases.
+/releases/
