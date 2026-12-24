@@ -1,8 +1,33 @@
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { appConfig } from "../app/config";
 
 const BACKEND_UNREACHABLE_MESSAGE = `The local backend service is not reachable. Please make sure the backend is running at ${appConfig.apiBaseUrl.replace(/\/api\/v\d+\/?$/, "")}.`;
 // Long enough for large workbooks and PDF generation, short enough that a hung backend surfaces an error.
 const REQUEST_TIMEOUT_MS = 120_000;
+const HEALTH_TIMEOUT_MS = 2500;
+const packaged = import.meta.env.PROD && isTauri();
+let sessionToken: Promise<string> | undefined;
+
+async function verifyBackend(): Promise<string> {
+  sessionToken ??= invoke<string>("backend_session_token");
+  const token = await sessionToken;
+  const challenge = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
+  const response = await fetch(`http://127.0.0.1:8766/health?challenge=${challenge}`, {
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error("The local service did not respond.");
+  const body = await response.json() as { status?: string; service?: string; version?: string; proof?: string };
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(challenge));
+  const expected = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  if (body.status !== "ok" || body.service !== appConfig.displayName || body.version !== appConfig.version || body.proof !== expected) {
+    throw new Error("Clario could not verify the local service. Port 8766 may be in use.");
+  }
+  return token;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -43,6 +68,30 @@ function isTimeout(cause: unknown) {
 }
 
 async function fetchLocal(input: string, init?: RequestInit) {
+  if (packaged) {
+    let token: string;
+    try {
+      token = await verifyBackend();
+    } catch (cause) {
+      // Authentication failed before any request body was sent. A retry can
+      // start the owned sidecar without replaying a potentially applied write.
+      try {
+        await restartBackend();
+      } catch (restartError) {
+        throw new ApiError(0, "BACKEND_UNREACHABLE", String(restartError));
+      }
+      throw new ApiError(0, "BACKEND_UNREACHABLE", cause instanceof Error ? cause.message : BACKEND_UNREACHABLE_MESSAGE);
+    }
+    try {
+      const url = new URL(input);
+      if (url.origin !== "http://127.0.0.1:8766") throw new Error("Invalid local service address.");
+      const headers = new Headers(init?.headers);
+      headers.set("Authorization", `Bearer ${token}`);
+      return await fetch(input, { ...init, headers, redirect: "error", signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (cause) {
+      throw new ApiError(0, "BACKEND_UNREACHABLE", cause instanceof Error ? cause.message : BACKEND_UNREACHABLE_MESSAGE);
+    }
+  }
   const method = (init?.method ?? "GET").toUpperCase();
   // Retrying a write on the other loopback name could apply it twice, so only reads fall back.
   const fallbackUrl = method === "GET" || method === "HEAD" ? alternateLoopbackUrl(input) : null;
@@ -121,8 +170,16 @@ export async function apiBlobWithHeaders(path: string, body: unknown): Promise<A
   return { blob: await response.blob(), headers: response.headers };
 }
 
+export async function restartBackend(): Promise<void> {
+  if (packaged) await invoke("restart_backend");
+}
+
 export async function checkBackendHealth(): Promise<void> {
-  const response = await fetchLocal(`${backendRootUrl()}/health`, { headers: { Accept: "application/json" } });
+  if (packaged) {
+    await verifyBackend();
+    return;
+  }
+  const response = await fetchLocal(`${backendRootUrl()}/health`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
   if (!response.ok) {
     throw new ApiError(response.status, "BACKEND_HEALTH_FAILED", BACKEND_UNREACHABLE_MESSAGE);
   }

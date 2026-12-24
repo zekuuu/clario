@@ -1,6 +1,6 @@
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { checkBackendHealth } from "../../services/apiClient";
+import { checkBackendHealth, restartBackend } from "../../services/apiClient";
 import { Button } from "../ui/Button";
 import { Logo } from "./AppShell";
 
@@ -12,6 +12,7 @@ const POLL_INTERVAL_MS = 500;
 export function BackendGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"starting" | "ready" | "failed">("starting");
   const [attempt, setAttempt] = useState(0);
+  const [failure, setFailure] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -22,9 +23,12 @@ export function BackendGate({ children }: { children: ReactNode }) {
           await checkBackendHealth();
           if (!cancelled) setState("ready");
           return;
-        } catch {
+        } catch (cause) {
           if (Date.now() - started > START_TIMEOUT_MS) {
-            if (!cancelled) setState("failed");
+            if (!cancelled) {
+              setFailure(cause instanceof Error ? cause.message : "The local service did not respond.");
+              setState("failed");
+            }
             return;
           }
           await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
@@ -57,13 +61,17 @@ export function BackendGate({ children }: { children: ReactNode }) {
               Clario's local service didn't start
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Try again. If it keeps failing, restart Clario and check <code>data\logs\backend.log</code> in the install folder.
+              Try again. If it keeps failing, restart Clario and check <code>data\logs\backend.log</code> in your local Clario data folder.
             </p>
+            {failure && <p className="mt-3 text-sm text-red-700" role="alert">{failure}</p>}
             <Button
               className="mt-5"
               onClick={() => {
-                setState("starting");
-                setAttempt((value) => value + 1);
+                void restartBackend().then(() => {
+                  setFailure("");
+                  setState("starting");
+                  setAttempt((value) => value + 1);
+                }).catch((cause: unknown) => setFailure(String(cause)));
               }}
             >
               Try again
