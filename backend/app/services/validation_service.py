@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
+from app.core.exceptions import AppError
+from app.normalizers.number_normalizer import normalize_number
 from app.models.comparison_models import (
     ComparisonDataSource,
     ComparisonRule,
@@ -54,10 +56,9 @@ def _decimal_or_none(value: object) -> Decimal | None:
     text = _value_text(value)
     if not text:
         return None
-    cleaned = text.replace(",", "").replace("₱", "").replace("PHP", "").strip()
     try:
-        return Decimal(cleaned)
-    except (InvalidOperation, ValueError):
+        return normalize_number(value)
+    except ValueError:
         return None
 
 
@@ -209,23 +210,20 @@ def _matched_pairs(
 
     left_keys = rule.left_match_field_ids or ([rule.left_field_id] if rule.left_field_id else [])
     right_keys = rule.right_match_field_ids or ([rule.right_field_id] if rule.right_field_id else [])
-    remaining = list(right_records)
+    indices: dict[tuple[str, ...], deque[int]] = defaultdict(deque)
+    for index, record in enumerate(right_records):
+        indices[_key_for_record(record, right_keys)].append(index)
+    matched: set[int] = set()
     pairs: list[tuple[ExtractedRecord | None, ExtractedRecord | None]] = []
     for left_record in left_records:
-        left_key = _key_for_record(left_record, left_keys)
-        match_index = next(
-            (
-                index
-                for index, candidate in enumerate(remaining)
-                if _key_for_record(candidate, right_keys) == left_key
-            ),
-            None,
-        )
-        if match_index is None:
+        candidates = indices[_key_for_record(left_record, left_keys)]
+        if candidates:
+            index = candidates.popleft()
+            matched.add(index)
+            pairs.append((left_record, right_records[index]))
+        else:
             pairs.append((left_record, None))
-            continue
-        pairs.append((left_record, remaining.pop(match_index)))
-    pairs.extend((None, record) for record in remaining)
+    pairs.extend((None, record) for index, record in enumerate(right_records) if index not in matched)
     return pairs
 
 
@@ -498,6 +496,20 @@ def run_validation(request: ValidationRequest) -> ValidationResult:
     records: list[ExtractedRecord] = []
     for data_source in data_sources:
         records.extend(extract_records(data_source))
+
+    invalid = [
+        (record, issue)
+        for record in records
+        for issue in record.extraction_issues
+        if issue.startswith("Invalid ")
+    ]
+    if invalid:
+        record, issue = invalid[0]
+        raise AppError(
+            f"{record.source_file_name}, row {record.excel_row_number}: {issue} Correct the value or change the field type before validating.",
+            "INVALID_FIELD_VALUE",
+            422,
+        )
 
     discrepancies: list[RuleDiscrepancy] = []
     for rule in request.rules:
