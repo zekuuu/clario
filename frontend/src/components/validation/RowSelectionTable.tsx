@@ -185,6 +185,11 @@ export function RowSelectionTable({ headers, rows, lockedRowNumbers = [], header
     [headerRowNumber, headers, rows],
   );
   const warningRowSet = useMemo(() => new Set(selectedRowWarnings.map((warning) => warning.rowNumber)), [selectedRowWarnings]);
+  const [page, setPage] = useState(0);
+  const pageSize = 100;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const visiblePage = Math.min(page, pageCount - 1);
+  const visibleRows = rows.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize);
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
   const [rangeError, setRangeError] = useState("");
@@ -518,6 +523,11 @@ export function RowSelectionTable({ headers, rows, lockedRowNumbers = [], header
         </div>
       ) : null}
 
+      {pageCount > 1 && <div className="flex items-center justify-end gap-3 border-b border-slate-200 px-3 py-2 text-xs text-slate-600">
+        <button type="button" className="rounded border border-slate-300 px-2 py-1 disabled:opacity-50" disabled={visiblePage === 0} onClick={() => setPage(visiblePage - 1)}>Previous rows</button>
+        <span aria-live="polite">Rows {visiblePage * pageSize + 1} to {Math.min(rows.length, (visiblePage + 1) * pageSize)} of {rows.length}</span>
+        <button type="button" className="rounded border border-slate-300 px-2 py-1 disabled:opacity-50" disabled={visiblePage === pageCount - 1} onClick={() => setPage(visiblePage + 1)}>Next rows</button>
+      </div>}
       <div ref={scrollContainerRef} className="relative max-h-[520px] overflow-auto rounded-b-2xl bg-panel">
         {selectionBoxStyle ? <div aria-hidden="true" className="pointer-events-none absolute z-20 rounded-2xl border border-emerald-500/70 bg-emerald-400/10 shadow-[0_0_0_1px_rgba(16,185,129,0.18),0_14px_35px_rgba(15,23,42,0.14)] backdrop-blur-[1px]" style={selectionBoxStyle} /> : null}
         <table className={`w-full min-w-[760px] border-separate border-spacing-0 text-left text-sm leading-5 ${dragSelection ? "select-none" : ""}`}>
@@ -530,7 +540,7 @@ export function RowSelectionTable({ headers, rows, lockedRowNumbers = [], header
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {visibleRows.map((row) => {
               const status = rowStatus(row, headers, headerRowNumber);
               const locked = lockedRows.has(row.row_number);
               const isHeaderRow = row.row_number === headerRowNumber;
