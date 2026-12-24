@@ -21,16 +21,18 @@ from app.normalizers.currency_normalizer import normalize_currency
 from app.normalizers.number_normalizer import normalize_number
 from app.normalizers.text_normalizer import normalize_text
 from app.services.file_service import get_file
-from app.services.sheet_service import composite_headers
+from app.services.sheet_service import composite_headers, inspect_sheets, ensure_sheet_size
 
 _INTERNAL_WORKING_FILE_PATTERN = re.compile(r"^[0-9a-f]{32}\.[A-Za-z0-9]+$", re.IGNORECASE)
 
 
 def _load_frame(path: Path, sheet_name: str) -> pd.DataFrame:
-    frames = CsvExtractor().extract(path) if path.suffix.lower() == ".csv" else ExcelExtractor().extract(path)
+    inspect_sheets(path)
     try:
-        return frames[sheet_name]
-    except KeyError as error:
+        frame = CsvExtractor().extract(path)[sheet_name] if path.suffix.lower() == ".csv" else ExcelExtractor().extract_sheet(path, sheet_name)
+        ensure_sheet_size(*frame.shape)
+        return frame
+    except (KeyError, ValueError) as error:
         raise ValueError(f"Sheet '{sheet_name}' was not found.") from error
 
 
@@ -120,9 +122,10 @@ def _is_header_like_row(values: list[Any], headers: list[str]) -> bool:
 
 def _auto_selected_rows(frame: pd.DataFrame, headers: list[str], data_source: ComparisonDataSource) -> list[int]:
     selected: list[int] = []
+    ignored = set(data_source.ignored_row_numbers)
     for row_index in range(data_source.first_data_row - 1, len(frame)):
         row_number = row_index + 1
-        if row_number in data_source.ignored_row_numbers:
+        if row_number in ignored:
             continue
         values = frame.iloc[row_index].tolist()
         if _is_repeated_section_row(values):
