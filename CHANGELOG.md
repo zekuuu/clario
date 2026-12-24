@@ -9,7 +9,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Added Settings & updates with manual checks, optional startup checks, preview release selection, verified downloads, cancellation and installation confirmation.
 - Added signed update manifests and interactive Windows upgrade and repair choices.
-- Branded installer and uninstaller pages, optional shortcuts, uninstall entry and per-user data-retention controls.
+- Fully branded dark installer and uninstaller with custom controls, light logo, optional shortcuts, uninstall entry and per-user data-retention controls.
 
 ### Release hardening
 
@@ -19,6 +19,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Bound workbook resources, paginate row tables and clean up failed upload batches.
 - Embed Unicode fonts in PDFs and split large report rows across pages.
 - Pin audited dependencies, include third-party notices and build release assets without committing binaries to the repository.
+- Build downloadable Windows installation artifacts automatically after main-branch pushes.
 
 
 Planned first public pre-release of the Windows desktop app. (A `v0.1.0` tag was created earlier but never released.)
