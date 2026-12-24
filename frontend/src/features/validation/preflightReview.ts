@@ -194,7 +194,8 @@ function mappedValue(row: PreviewRow, preview: DataSourcePreview, columnLetter: 
 
 function selectedPreviewRows(source: ComparisonDataSource, preview: DataSourcePreview) {
   const selected = new Set(source.selected_row_numbers);
-  return preview.rows.filter((row) => selected.has(row.row_number) && !row.ignored && !source.ignored_row_numbers.includes(row.row_number));
+  const ignored = new Set(source.ignored_row_numbers);
+  return preview.rows.filter((row) => selected.has(row.row_number) && !row.ignored && !ignored.has(row.row_number));
 }
 
 function selectedRequiredFields(source: ComparisonDataSource) {

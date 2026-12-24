@@ -135,10 +135,12 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
   const setRowsForSource = (source: ComparisonDataSource, preview: DataSourcePreview, selectedRows: number[], ignoredRows = source.ignored_row_numbers) => {
     const selected = [...new Set(selectedRows)].sort((a, b) => a - b);
     const ignored = [...new Set(ignoredRows)].sort((a, b) => a - b);
+    const selectedSet = new Set(selected);
+    const ignoredSet = new Set(ignored);
     updateDataSource(source.id, { ...source, selected_row_numbers: selected, ignored_row_numbers: ignored, row_selection_mode: "manual_include" });
     setSourcePreview(source.id, {
       ...preview,
-      rows: preview.rows.map((row) => ({ ...row, selected: selected.includes(row.row_number), ignored: ignored.includes(row.row_number) })),
+      rows: preview.rows.map((row) => ({ ...row, selected: selectedSet.has(row.row_number), ignored: ignoredSet.has(row.row_number) })),
     });
   };
 
@@ -416,7 +418,8 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                       onSelectRows={(rowNumbers) => setRowsForSource(source, preview, rowNumbers)}
                       onIgnoreRows={(rowNumbers) => {
                         const ignored = [...new Set([...source.ignored_row_numbers, ...rowNumbers])];
-                        setRowsForSource(source, preview, source.selected_row_numbers.filter((row) => !ignored.includes(row)), ignored);
+                        const ignoredSet = new Set(ignored);
+                        setRowsForSource(source, preview, source.selected_row_numbers.filter((row) => !ignoredSet.has(row)), ignored);
                       }}
                       onMarkDataRows={(rowNumbers) => {
                         const ignored = source.ignored_row_numbers.filter((row) => !rowNumbers.includes(row));
