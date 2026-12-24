@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class SheetInfo(BaseModel):
@@ -8,6 +8,8 @@ class SheetInfo(BaseModel):
     detected_header_row: int
     headers: list[str]
     sample_rows: list[dict[str, object]]
+    hidden: bool = False
+    warnings: list[str] = Field(default_factory=list)
 
 
 class UploadedFile(BaseModel):
