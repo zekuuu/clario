@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Clario",
   "version": "0.1.1",
-  "identifier": "com.local.clario",
+  "identifier": "io.github.zekuuu.clario",
   "build": {
     "beforeDevCommand": "npm --prefix ../frontend run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -24,7 +24,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:8766 http://localhost:8766; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8766 http://localhost:8766; img-src 'self' data:; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'"
     }
   },
   "bundle": {
@@ -33,6 +33,19 @@
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"
-    ]
+    ],
+    "publisher": "Clario contributors"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJDMzA3NDEzRTY2MkRCQzAKUldUQTIyTG1FM1F3dk93a21wZTVyZWVhRTFxcGRDUHFHTTh6WlhrSmZPTzVBa2ZXV2tNUkxRT04K",
+      "endpoints": [
+        "https://github.com/zekuuu/clario/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "basicUi"
+      }
+    }
   }
 }
