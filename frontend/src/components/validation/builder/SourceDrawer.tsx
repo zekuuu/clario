@@ -113,7 +113,7 @@ export function SourceDrawer({
             label="Sheet"
             help="Choose the worksheet tab that contains the rows you want to compare."
             value={draft.sheet_name}
-            options={sheets.map((sheet) => ({ value: sheet.name, label: sheet.name }))}
+            options={sheets.map((sheet) => ({ value: sheet.name, label: sheet.hidden ? `${sheet.name} (hidden)` : sheet.name, description: sheet.warnings?.join(" ") }))}
             onChange={(value) => updateDraft({ ...draft, sheet_name: value, selected_row_numbers: [], ignored_row_numbers: [] })}
             error={!draft.sheet_name ? "Sheet is required." : undefined}
           />

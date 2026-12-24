@@ -237,7 +237,7 @@ export function UploadFilesPage() {
             <span>
               <FileUp className={`mx-auto size-7 text-emerald-700 transition-transform ${dragActive ? "-translate-y-1 scale-110" : ""}`} />
               <span className="mt-3 block font-semibold">{dragActive ? "Release to add files" : "Drop spreadsheets here or browse"}</span>
-              <span className="mt-1 block text-sm text-slate-500">Up to 10 files, 50 MB each</span>
+              <span className="mt-1 block text-sm text-slate-500">Up to 10 files, 50 MB each (105 MB combined)</span>
             </span>
           </button>
           {fileError && <p className="mt-2 text-xs font-medium text-red-700" role="alert">{fileError}</p>}

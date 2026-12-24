@@ -35,6 +35,7 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
   const [busySourceId, setBusySourceId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [collapsedSourceIds, setCollapsedSourceIds] = useState<Set<string>>(() => new Set());
+  const [previewPages, setPreviewPages] = useState<Record<string, number>>({});
   const [selectedRowsBySource, setSelectedRowsBySource] = useState<Record<string, number>>({});
   const [reloadVisualStates, setReloadVisualStates] = useState<Record<string, ReloadVisualState | undefined>>({});
   const [rowInputDrafts, setRowInputDrafts] = useState<RowInputDrafts>({});
@@ -349,11 +350,14 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
             const preview = sourcePreviews[source.id];
             const status = confirmedStatus(source, preview);
             const StatusIcon = status.icon;
-            const sheetOptions = (file?.sheets ?? []).map((sheet) => ({ value: sheet.name, label: sheet.name, description: `${sheet.row_count} rows • ${sheet.column_count} columns` }));
+            const sheetOptions = (file?.sheets ?? []).map((sheet) => ({ value: sheet.name, label: sheet.hidden ? `${sheet.name} (hidden)` : sheet.name, description: `${sheet.row_count} rows, ${sheet.column_count} columns${sheet.warnings?.length ? ` — ${sheet.warnings.join(" ")}` : ""}` }));
             const columns = preview?.columns ?? [];
             const stalePreview = Boolean(preview && sourceSignature(preview.data_source) !== sourceSignature(source));
             const collapsed = collapsedSourceIds.has(source.id);
             const selectedRowNumber = selectedRowsBySource[source.id] ?? (preview?.rows.some((row) => row.row_number === source.header_row) ? source.header_row : preview?.rows[0]?.row_number);
+            const previewPageCount = Math.max(1, Math.ceil((preview?.rows.length ?? 0) / 100));
+            const previewPage = Math.min(previewPages[source.id] ?? 0, previewPageCount - 1);
+            const visibleRows = preview?.rows.slice(previewPage * 100, (previewPage + 1) * 100) ?? [];
             const selectedRowNumberValue = typeof selectedRowNumber === "number" ? selectedRowNumber : null;
             const selectedRow = selectedRowNumberValue ? preview?.rows.find((row) => row.row_number === selectedRowNumberValue) : undefined;
             const reloadState = reloadVisualStates[source.id];
@@ -529,7 +533,7 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
                             <h3 className="text-sm font-semibold text-slate-900">Spreadsheet row preview</h3>
                             <p className="mt-1 text-xs leading-5 text-slate-500">Click a row to select it. Use the action bar below to set the selected row.</p>
                           </div>
-                          {preview ? <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Showing all {preview.rows.length} preview rows</span> : null}
+                          {preview ? <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{preview.rows.length} preview rows</span> : null}
                         </div>
 
                         {preview ? (
@@ -562,10 +566,15 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
                                   </button>
                                 </div>
                               </div>
+                              {previewPageCount > 1 && <div className="flex items-center justify-end gap-3 border-b border-slate-200 px-3 py-2 text-xs text-slate-600">
+                                <button type="button" className="rounded border border-slate-300 px-2 py-1 disabled:opacity-50" disabled={previewPage === 0} onClick={() => setPreviewPages(current => ({ ...current, [source.id]: previewPage - 1 }))}>Previous rows</button>
+                                <span aria-live="polite">Page {previewPage + 1} of {previewPageCount}</span>
+                                <button type="button" className="rounded border border-slate-300 px-2 py-1 disabled:opacity-50" disabled={previewPage === previewPageCount - 1} onClick={() => setPreviewPages(current => ({ ...current, [source.id]: previewPage + 1 }))}>Next rows</button>
+                              </div>}
                               <div className={`max-h-[34rem] overflow-auto transition duration-300 ${reloadState === "loading" ? "scale-[0.998] opacity-65 blur-[0.7px] saturate-[0.96]" : reloadState === "reloaded" ? "shadow-[inset_0_0_0_1px_rgba(16,185,129,0.28),0_16px_40px_rgba(16,185,129,0.08)]" : ""}`}>
                                 <table className="min-w-full border-separate border-spacing-0 text-left text-xs">
                                   <tbody>
-                                    {preview.rows.map((row) => {
+                                    {visibleRows.map((row) => {
                                       const selected = selectedRowNumberValue === row.row_number;
                                       const cellClass = rowCellClass(selected);
                                       return (
