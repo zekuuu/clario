@@ -1,3 +1,4 @@
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -11,10 +12,9 @@ LEGACY_DATA_DIRECTORY = Path.home() / ".clario"
 
 
 def default_data_directory() -> Path:
-    """Data lives next to the program: `<install folder>/data` when packaged, `backend/data` from source."""
+    """Packaged data is private to the current user; source runs use backend/data."""
     if getattr(sys, "frozen", False):
-        # In a PyInstaller one-file build sys.executable is the installed exe, not the temp unpack folder.
-        return Path(sys.executable).resolve().parent / "data"
+        return Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "Clario" / "data"
     return Path(__file__).resolve().parents[2] / "data"
 
 
@@ -42,6 +42,7 @@ class Settings(BaseSettings):
         default="INFO",
         validation_alias=AliasChoices("CLARIO_LOG_LEVEL", "PROCUREMENT_VALIDATOR_LOG_LEVEL"),
     )
+    session_token: str | None = Field(default=None, validation_alias=AliasChoices("CLARIO_SESSION_TOKEN"), repr=False)
     enable_docs: bool = Field(
         default=False,
         validation_alias=AliasChoices("CLARIO_ENABLE_DOCS"),
