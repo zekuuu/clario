@@ -147,7 +147,7 @@ test("uploading a file after reopening a session persists it and exposes it to t
   await expect(page.getByRole("heading", { name: `Source 2 - ${newFile.name}` })).toHaveCount(1);
 
   await page.getByLabel(/Return to sessions from Lifecycle session/).click();
-  await page.getByText("Lifecycle session").click();
+  await page.getByRole("button", { name: /Lifecycle session Jan 1, 2026/ }).click();
   await expect(page).toHaveURL(/\/mapping/);
   await expect(page.getByRole("heading", { name: `Source 1 - ${existingFile.name}` })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: `Source 2 - ${newFile.name}` })).toHaveCount(1);
