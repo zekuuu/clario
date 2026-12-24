@@ -1,12 +1,14 @@
 ﻿param(
     [string] $PythonPath,
     [switch] $ReuseBackend,
-    [switch] $Unsigned
+    [switch] $Unsigned,
+    [string] $OutputDirectory
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 & (Join-Path $root "desktop\ensure-rust.ps1")
+& (Join-Path $root "desktop\build-installer-ui.ps1")
 $python = if ($PythonPath) { $PythonPath } else { Join-Path $root "backend\.venv\Scripts\python.exe" }
 
 if ($ReuseBackend) {
@@ -55,7 +57,7 @@ try {
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $previousPassword
 }
 $version = (Get-Content (Join-Path $root "desktop\tauri\tauri.conf.json") -Raw | ConvertFrom-Json).version
-$releaseDir = Join-Path $root "releases\$version"
+$releaseDir = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $root "releases\$version" }
 New-Item -ItemType Directory -Force $releaseDir | Out-Null
 $name = "Clario_${version}_x64-setup.exe"
 $setup = Join-Path $root "desktop\tauri\target\release\bundle\nsis\$name"
