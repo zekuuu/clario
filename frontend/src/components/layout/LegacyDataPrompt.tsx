@@ -60,7 +60,7 @@ export function LegacyDataPrompt() {
       <h2 id="legacy-data-title" className="text-lg font-semibold text-slate-950">Bring over your earlier sessions?</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
         Found {label} from an earlier version of Clario, saved in the old <code className="rounded bg-slate-100 px-1">.clario</code> folder in your user profile.
-        Clario now keeps its data in the <code className="rounded bg-slate-100 px-1">data</code> folder of this installation.
+        Clario now keeps its data in your private local app data folder.
       </p>
       <ul className="mt-3 space-y-1.5 text-sm leading-6 text-slate-600">
         <li><strong className="text-slate-900">Move here:</strong> bring everything over and remove the old folder.</li>

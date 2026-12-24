@@ -19,10 +19,10 @@ class DefaultDataDirectoryTests(unittest.TestCase):
         backend_dir = Path(__file__).resolve().parents[1]
         self.assertEqual(default_data_directory(), backend_dir / "data")
 
-    def test_packaged_runs_use_folder_next_to_the_exe(self) -> None:
-        exe = Path(tempfile.mkdtemp()) / "Clario" / "clario-backend.exe"
-        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(exe)):
-            self.assertEqual(default_data_directory(), exe.resolve().parent / "data")
+    def test_packaged_runs_use_current_users_local_data(self) -> None:
+        local = Path(tempfile.mkdtemp())
+        with patch.object(sys, "frozen", True, create=True), patch.dict("os.environ", {"LOCALAPPDATA": str(local)}):
+            self.assertEqual(default_data_directory(), local / "Clario" / "data")
 
 
 class StoredPathTests(unittest.TestCase):
