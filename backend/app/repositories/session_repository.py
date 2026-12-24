@@ -5,12 +5,13 @@ from pathlib import Path
 from typing import Any, cast
 from uuid import uuid4
 
+from app.core.paths import atomic_write_text
 from app.config.settings import from_stored_path, get_settings, to_stored_path
 from app.database.connection import database
 from app.models.comparison_models import PresetType
 from app.models.validation_models import ValidationRequest, ValidationResult
 from app.repositories.report_repository import ReportRepository
-from app.services.file_service import persist_file, restore_persisted_file
+from app.services.file_service import discard_upload, persist_file, restore_persisted_file
 from app.services.session_storage_service import ensure_session_directory, read_result_file, read_session_files, read_setup_file, write_session_files
 from app.services.sheet_service import inspect_sheets
 
@@ -44,7 +45,10 @@ class SessionRepository:
     def _session_directory_path(raw_path: str | None) -> Path | None:
         if raw_path in (None, ""):
             return None
-        return from_stored_path(raw_path).resolve()
+        path = from_stored_path(raw_path).resolve()
+        if get_settings().sessions_directory.resolve() not in path.parents:
+            raise ValueError("The saved session path is outside Clario's sessions directory.")
+        return path
 
     def create_draft(
         self,
@@ -142,7 +146,7 @@ class SessionRepository:
             metadata["project_name"] = metadata.get("project_name") or "Saved session"
             metadata["file_names"] = file_names
             metadata["files"] = persisted_files
-            metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+            atomic_write_text(metadata_path, json.dumps(metadata, indent=2))
 
             result_payload = json.loads(row["result_payload"]) if row["result_payload"] else None
             if result_payload is not None:
@@ -151,7 +155,7 @@ class SessionRepository:
                     source for source in result_payload.get("data_sources", [])
                     if source.get("file_id") in {str(item.get("id")) for item in persisted_files}
                 ]
-                (session_path / "result.json").write_text(json.dumps(result_payload, indent=2), encoding="utf-8")
+                atomic_write_text((session_path / "result.json"), json.dumps(result_payload, indent=2))
 
             request_payload = json.loads(row["request_payload"]) if row["request_payload"] else None
             if request_payload is not None:
@@ -159,7 +163,7 @@ class SessionRepository:
                     source for source in request_payload.get("data_sources", [])
                     if source.get("file_id") in {str(item.get("id")) for item in persisted_files}
                 ]
-                (session_path / "setup.json").write_text(json.dumps(request_payload, indent=2), encoding="utf-8")
+                atomic_write_text((session_path / "setup.json"), json.dumps(request_payload, indent=2))
 
             connection.execute(
                 "UPDATE sessions SET file_names = ?, result_payload = ?, request_payload = ?, session_path = ? WHERE id = ?",
@@ -263,11 +267,11 @@ class SessionRepository:
                 if metadata_path.exists():
                     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
                     metadata["project_name"] = project_name
-                    metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+                    atomic_write_text(metadata_path, json.dumps(metadata, indent=2))
                 if result_path.exists() and result_payload:
-                    result_path.write_text(json.dumps(result_payload, indent=2), encoding="utf-8")
+                    atomic_write_text(result_path, json.dumps(result_payload, indent=2))
                 if setup_path.exists() and request_payload:
-                    setup_path.write_text(json.dumps(request_payload, indent=2), encoding="utf-8")
+                    atomic_write_text(setup_path, json.dumps(request_payload, indent=2))
             return True
 
     def delete(self, session_id: str) -> bool:
@@ -277,19 +281,29 @@ class SessionRepository:
                 return False
 
             session_path = self._session_directory_path(row["session_path"])
+            deleted_files = read_session_files(session_path) if session_path else []
             if session_path:
                 sessions_root = get_settings().sessions_directory.resolve()
-                if session_path != sessions_root and sessions_root not in session_path.parents:
+                if sessions_root not in session_path.parents:
                     raise ValueError("The saved session path is outside the sessions directory.")
                 if session_path.exists():
-                    try:
-                        shutil.rmtree(session_path)
-                    except (PermissionError, OSError):
-                        pass
+                    shutil.rmtree(session_path)
 
             connection.execute("DELETE FROM reports WHERE session_id = ?", (session_id,))
             cursor = connection.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
-            return cursor.rowcount > 0
+            remaining = connection.execute("SELECT session_path FROM sessions").fetchall()
+            referenced = {
+                str(item.get("id"))
+                for other in remaining
+                if (directory := self._session_directory_path(other["session_path"])) is not None
+                for item in read_session_files(directory)
+            }
+            deleted = cursor.rowcount > 0
+        for item in deleted_files:
+            file_id = str(item.get("id", ""))
+            if file_id and file_id not in referenced:
+                discard_upload(file_id)
+        return deleted
 
     def remove_file(self, session_id: str, file_id: str) -> bool:
         with database() as connection:
@@ -332,7 +346,7 @@ class SessionRepository:
                 metadata["file_names"] = [str(item.get("name")) for item in persisted_files if item.get("name")]
                 metadata_path = session_path / "session.json" if session_path else None
                 if metadata_path:
-                    metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+                    atomic_write_text(metadata_path, json.dumps(metadata, indent=2))
 
             if result_payload is not None:
                 result_payload["file_names"] = [name for name in list(result_payload.get("file_names") or []) if not removed_name or name != removed_name]
@@ -350,9 +364,9 @@ class SessionRepository:
                 result_path = session_path / "result.json"
                 setup_path = session_path / "setup.json"
                 if result_path.exists() and result_payload is not None:
-                    result_path.write_text(json.dumps(result_payload, indent=2), encoding="utf-8")
+                    atomic_write_text(result_path, json.dumps(result_payload, indent=2))
                 if setup_path.exists() and request_payload is not None:
-                    setup_path.write_text(json.dumps(request_payload, indent=2), encoding="utf-8")
+                    atomic_write_text(setup_path, json.dumps(request_payload, indent=2))
 
             remaining_names = list(result_payload.get("file_names") or []) if result_payload is not None else []
             connection.execute(
