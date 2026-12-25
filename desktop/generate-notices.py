@@ -3,6 +3,7 @@ import importlib.metadata as metadata
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sections = [
@@ -41,6 +42,12 @@ for line in (ROOT / "backend/constraints.txt").read_text(encoding="utf-8").split
     files = [Path(distribution.locate_file(file)) for file in distribution.files or [] if is_notice(Path(file))]
     license_name = m.get("License-Expression") or m.get("License") or ", ".join(m.get_all("Classifier") or [])
     add_package(name, distribution.version, license_name, f"https://pypi.org/project/{name}/{version}/", files)
+
+# PyInstaller embeds the interpreter that runs this script.
+python_license = Path(sys.base_prefix) / "LICENSE.txt"
+if not python_license.is_file():
+    raise SystemExit(f"Python license not found: {python_license}")
+add_package("Python", sys.version.split()[0], "PSF-2.0", "https://www.python.org/", [python_license])
 
 cargo = subprocess.run(
     ["cargo", "metadata", "--locked", "--filter-platform", "x86_64-pc-windows-msvc", "--format-version", "1", "--manifest-path", str(ROOT / "desktop/tauri/Cargo.toml")],
