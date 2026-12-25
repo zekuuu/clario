@@ -3,7 +3,24 @@
 All notable changes to Clario are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.1.1] - Unreleased
+## [0.1.1] - 2026-12-25
+
+First public pre-release of the Windows desktop app. The setup was first published on 2026-12-24 and replaced on 2026-12-25
+with the fixes below. The version number is unchanged, so reinstall to get them if you downloaded it earlier.
+
+### Fixed in the 2026-12-25 build
+
+- Small crafted workbooks could hang the local service through one huge merged range, or bypass the row limit by omitting cell references or storing the sheet under another path.
+- The uninstall option to remove saved sessions did nothing because the folder marker was never written. Existing installs get the marker on their next start.
+- Importing, validating or exporting a large file no longer makes other requests report that the local service is unreachable.
+- Comparing files with many unmatched rows no longer slows down quadratically.
+- CSV files with a short title line above the headers can be imported.
+- Hidden sheets in `.xls` workbooks are labelled, as they already were in `.xlsx`.
+- Merged cells outside the data area no longer stop a sheet from loading.
+- Removing a file from a session also deletes its working copy.
+- Tabs and line breaks from spreadsheet cells no longer appear as character codes in PDF reports.
+- Third-party notices include the Python license.
+- Updated Rust dependencies with published security advisories (`serde_json`, `url`, `cookie`).
 
 ### Installation and updates
 
@@ -21,8 +38,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Pin audited dependencies, include third-party notices and build release assets without committing binaries to the repository.
 - Build downloadable Windows installation artifacts automatically after main-branch pushes.
 
-
-Planned first public pre-release of the Windows desktop app. (A `v0.1.0` tag was created earlier but never released.)
 
 ### Added
 
