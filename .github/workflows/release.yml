@@ -117,7 +117,7 @@ jobs:
       - name: Create checksum
         shell: pwsh
         run: |
-          $setup = "releases/$env:VERSION/Clario_${env:VERSION}_x64-setup.exe"
+          $setup = "releases/Clario_${env:VERSION}_x64-setup.exe"
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           "$hash  Clario_${env:VERSION}_x64-setup.exe" | Set-Content "$setup.sha256" -Encoding ascii
 
@@ -126,8 +126,8 @@ jobs:
         with:
           name: Clario-${{ env.VERSION }}-windows
           path: |
-            releases/${{ env.VERSION }}/Clario_*
-            releases/${{ env.VERSION }}/latest.json
+            releases/Clario_*
+            releases/latest.json
           if-no-files-found: error
 
   publish-draft:
@@ -145,17 +145,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Clario-${{ env.VERSION }}-windows
-          path: releases/${{ env.VERSION }}
+          path: releases
       - name: Create or update draft release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $setup = "releases/$env:VERSION/Clario_${env:VERSION}_x64-setup.exe"
+          $setup = "releases/Clario_${env:VERSION}_x64-setup.exe"
           # Fill in .github/release-notes.md; GitHub appends the generated changelog below it.
           (Get-Content .github/release-notes.md -Raw).Replace("{{VERSION}}", $env:VERSION) |
             Set-Content release-notes.md -Encoding utf8
-          $manifest = "releases/$env:VERSION/latest.json"
+          $manifest = "releases/latest.json"
           if (!(Test-Path "$setup.sig") -or !(Test-Path $manifest)) { throw "Signed update artifacts missing." }
           $draft = gh release view $env:GITHUB_REF_NAME --json isDraft --jq .isDraft 2>$null
           if ($LASTEXITCODE -eq 0) {

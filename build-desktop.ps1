@@ -57,8 +57,12 @@ try {
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $previousPassword
 }
 $version = (Get-Content (Join-Path $root "desktop\tauri\tauri.conf.json") -Raw | ConvertFrom-Json).version
-$releaseDir = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $root "releases\$version" }
+$releaseDir = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $root "releases" }
 New-Item -ItemType Directory -Force $releaseDir | Out-Null
+if (!$OutputDirectory) {
+    # releases/ only holds the newest build.
+    Remove-Item -Path (Join-Path $releaseDir "Clario_*_x64-setup.exe*"), (Join-Path $releaseDir "latest.json") -Force -ErrorAction SilentlyContinue
+}
 $name = "Clario_${version}_x64-setup.exe"
 $setup = Join-Path $root "desktop\tauri\target\release\bundle\nsis\$name"
 Copy-Item -LiteralPath $setup -Destination $releaseDir -Force -ErrorAction Stop
