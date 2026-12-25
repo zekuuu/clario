@@ -2,7 +2,7 @@ import csv
 from functools import lru_cache
 from pathlib import Path
 from zipfile import ZipFile
-from xml.etree.ElementTree import iterparse
+from xml.etree.ElementTree import ParseError, iterparse
 from typing import Any
 
 import pandas as pd
@@ -16,6 +16,8 @@ from app.normalizers.text_normalizer import normalize_text
 
 HEADER_TERMS = ("item", "description", "particular", "specification", "qty", "quantity", "unit", "cost", "price", "amount", "total")
 SHEET_PREVIEW_ROW_LIMIT = 60
+EXCEL_MAX_ROWS = 1_048_576
+FORMULA_WARNING = "Excel formulas use their last saved result. Recalculate and save the workbook before comparing."
 
 
 def _clean_header_value(value: object) -> str:
@@ -40,6 +42,10 @@ def clean_headers(values: list[object]) -> list[str]:
     return headers
 
 
+def _local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
 @lru_cache(maxsize=128)
 def _merged_ranges(path: Path, sheet_name: str) -> tuple[tuple[int, int, int, int], ...]:
     """Return zero-based, end-exclusive merged ranges."""
@@ -49,12 +55,22 @@ def _merged_ranges(path: Path, sheet_name: str) -> tuple[tuple[int, int, int, in
         return tuple(workbook.sheet_by_name(sheet_name).merged_cells)
     if path.suffix.lower() == ".xlsx":
         import openpyxl
-        workbook = openpyxl.load_workbook(path, read_only=False, data_only=True, keep_links=False)
+        from openpyxl.utils.cell import range_boundaries
+        workbook = openpyxl.load_workbook(path, read_only=True, data_only=True, keep_links=False)
         try:
-            worksheet = workbook[sheet_name]
-            return tuple((cell.min_row - 1, cell.max_row, cell.min_col - 1, cell.max_col) for cell in worksheet.merged_cells.ranges)
+            # Read the ranges directly: a full openpyxl load creates one object per merged cell,
+            # so a tiny file declaring one huge merge could hang the service.
+            part = workbook[sheet_name]._worksheet_path
         finally:
             workbook.close()
+        ranges: list[tuple[int, int, int, int]] = []
+        with ZipFile(path) as archive, archive.open(part) as stream:
+            for _, element in iterparse(stream, events=("end",)):
+                if _local_name(element.tag) == "mergeCell":
+                    min_col, min_row, max_col, max_row = range_boundaries(element.attrib["ref"])
+                    ranges.append((min_row - 1, max_row, min_col - 1, max_col))
+                element.clear()
+        return tuple(ranges)
     return ()
 
 
@@ -76,7 +92,7 @@ def composite_headers(path: Path, sheet_name: str, frame: pd.DataFrame, header_r
     start_index = max(start_index, end_index - 5)
     matrix = frame.iloc[start_index:end_index + 1].copy()
     for row_start, row_end, col_start, col_end in ranges:
-        if row_end <= start_index or row_start > end_index:
+        if row_end <= start_index or row_start > end_index or col_start >= len(frame.columns):
             continue
         anchor = frame.iat[row_start, col_start]
         for row in range(max(row_start, start_index), min(row_end, end_index + 1)):
@@ -162,23 +178,34 @@ def ensure_xlsx_archive(path: Path) -> None:
         # before openpyxl/pandas allocate a worksheet-shaped structure.
         from openpyxl.utils.cell import coordinate_to_tuple
         for member in members:
-            if not member.filename.startswith("xl/worksheets/") or not member.filename.endswith(".xml") or "/_rels/" in member.filename:
-                continue
-            count = 0
-            max_row = max_col = 0
             with archive.open(member) as stream:
-                for _, element in iterparse(stream, events=("end",)):
-                    if element.tag.endswith("}c"):
-                        count += 1
+                events = iterparse(stream, events=("start", "end"))
+                try:
+                    _, root = next(events)
+                except (ParseError, StopIteration):
+                    continue  # images and other non-XML parts
+                # Worksheets are recognised by content: a workbook may store them under any path.
+                if _local_name(root.tag) != "worksheet":
+                    continue
+                count = row = col = max_row = max_col = 0
+                for event, element in events:
+                    if event == "end":
+                        element.clear()
+                        continue
+                    name = _local_name(element.tag)
+                    if name == "row":
+                        # Cells may omit their own reference and inherit the row's position.
+                        row, col = int(float(element.attrib.get("r", row + 1))), 0
+                        if row > EXCEL_MAX_ROWS:
+                            raise AppError("The worksheet exceeds Clario's row limit.", "SHEET_TOO_LARGE", 413)
+                    elif name == "c":
                         ref = element.attrib.get("r")
-                        if ref:
-                            row, col = coordinate_to_tuple(ref)
-                            max_row, max_col = max(max_row, row), max(max_col, col)
+                        cell_row, col = coordinate_to_tuple(ref) if ref else (row, col + 1)
+                        count += 1
+                        max_row, max_col = max(max_row, cell_row), max(max_col, col)
                         ensure_sheet_size(max_row, max_col)
                         if count > MAX_SHEET_CELLS:
                             raise AppError("The worksheet exceeds Clario's cell limit.", "SHEET_TOO_LARGE", 413)
-                    element.clear()
-
 
 
 def _inspect_xlsx_sheets(path: Path) -> list[SheetInfo]:
@@ -208,7 +235,7 @@ def _inspect_xlsx_sheets(path: Path) -> list[SheetInfo]:
             ) if row_count and column_count else []
             info = _make_basic_sheet_info(worksheet.title, row_count, column_count, rows)
             info.hidden = worksheet.sheet_state != "visible"
-            info.warnings = ["Excel formulas use their last saved result. Recalculate and save the workbook before comparing."]
+            info.warnings = [FORMULA_WARNING]
             result.append(info)
         return result
     finally:
@@ -226,7 +253,10 @@ def _inspect_xls_sheets(path: Path) -> list[SheetInfo]:
             worksheet = workbook.sheet_by_name(name)
             ensure_sheet_size(worksheet.nrows, worksheet.ncols)
             rows = [worksheet.row_values(row_index, 0, worksheet.ncols) for row_index in range(min(worksheet.nrows, SHEET_PREVIEW_ROW_LIMIT))]
-            result.append(_make_basic_sheet_info(name, worksheet.nrows, worksheet.ncols, rows))
+            info = _make_basic_sheet_info(name, worksheet.nrows, worksheet.ncols, rows)
+            info.hidden = worksheet.visibility != 0
+            info.warnings = [FORMULA_WARNING]
+            result.append(info)
         return result
     finally:
         workbook.release_resources()

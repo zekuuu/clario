@@ -263,25 +263,18 @@ def _compare_rule(
 
     left_only = [(index, left_record) for index, (left_record, right_record) in enumerate(pairs) if left_record and not right_record]
     right_only = [(index, right_record) for index, (left_record, right_record) in enumerate(pairs) if right_record and not left_record]
-    used_right_indexes: set[int] = set()
+    right_by_row: dict[int, deque[tuple[int, ExtractedRecord]]] = defaultdict(deque)
+    for right_index, right_record in right_only:
+        if not _has_blank_match_key(right_record, right_match_fields):
+            right_by_row[right_record.excel_row_number].append((right_index, right_record))
     for left_index, left_record in left_only:
         if _has_blank_match_key(left_record, left_match_fields):
             continue
-        match = next(
-            (
-                (right_index, right_record)
-                for right_index, right_record in right_only
-                if right_index not in used_right_indexes
-                and right_record.excel_row_number == left_record.excel_row_number
-                and not _has_blank_match_key(right_record, right_match_fields)
-            ),
-            None,
-        )
-        if not match:
+        same_row = right_by_row.get(left_record.excel_row_number)
+        if not same_row:
             continue
-        right_index, right_record = match
+        right_index, right_record = same_row.popleft()
         skipped_pair_indexes.update({left_index, right_index})
-        used_right_indexes.add(right_index)
         discrepancies.append(
             RuleDiscrepancy(
                 rule_id=rule.id,

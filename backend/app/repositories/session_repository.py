@@ -1,5 +1,6 @@
 import json
 import shutil
+import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
@@ -49,6 +50,14 @@ class SessionRepository:
         if get_settings().sessions_directory.resolve() not in path.parents:
             raise ValueError("The saved session path is outside Clario's sessions directory.")
         return path
+
+    def _referenced_file_ids(self, connection: sqlite3.Connection) -> set[str]:
+        return {
+            str(item.get("id"))
+            for row in connection.execute("SELECT session_path FROM sessions").fetchall()
+            if (directory := self._session_directory_path(row["session_path"])) is not None
+            for item in read_session_files(directory)
+        }
 
     def create_draft(
         self,
@@ -291,13 +300,7 @@ class SessionRepository:
 
             connection.execute("DELETE FROM reports WHERE session_id = ?", (session_id,))
             cursor = connection.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
-            remaining = connection.execute("SELECT session_path FROM sessions").fetchall()
-            referenced = {
-                str(item.get("id"))
-                for other in remaining
-                if (directory := self._session_directory_path(other["session_path"])) is not None
-                for item in read_session_files(directory)
-            }
+            referenced = self._referenced_file_ids(connection)
             deleted = cursor.rowcount > 0
         for item in deleted_files:
             file_id = str(item.get("id", ""))
@@ -337,8 +340,9 @@ class SessionRepository:
                 persisted_files = [item for item in persisted_files if str(item.get("id")) != str(file_id)]
                 persisted_path = removed_file.get("path")
                 if persisted_path:
-                    path = from_stored_path(persisted_path)
-                    if path.exists() and path.is_file():
+                    path = from_stored_path(persisted_path).resolve()
+                    # session.json is an editable file; only delete inside this session's folder.
+                    if session_path and session_path in path.parents and path.is_file():
                         path.unlink()
 
             if metadata is not None:
@@ -378,6 +382,8 @@ class SessionRepository:
                     session_id,
                 ),
             )
+            if removed_file and str(file_id) not in self._referenced_file_ids(connection):
+                discard_upload(str(file_id))
             return removed_file is not None or removed_name is not None
 
     def get_session_directory(self, session_id: str) -> Path | None:

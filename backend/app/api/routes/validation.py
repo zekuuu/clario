@@ -2,6 +2,7 @@ import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.models.comparison_models import PresetType
@@ -43,8 +44,8 @@ async def validate(request: ValidationRequest) -> ValidationResult:
             detail=f"Confirm the header row and first data row for {names}{suffix} before running validation.",
         )
 
-    result = run_validation(request)
-    SessionRepository().save(result, result.file_names, request)
+    result = await run_in_threadpool(run_validation, request)
+    await run_in_threadpool(SessionRepository().save, result, result.file_names, request)
     return result
 
 
@@ -78,7 +79,7 @@ async def add_session_file(session_id: str, request: SessionFileRequest) -> dict
 
 @router.get("/sessions/{session_id}")
 async def get_session_state(session_id: str) -> dict[str, Any]:
-    state = SessionRepository().get_state(session_id)
+    state = await run_in_threadpool(SessionRepository().get_state, session_id)
     if state is None:
         raise HTTPException(status_code=404, detail="This session cannot be reopened because its saved validation result is missing.")
     return state

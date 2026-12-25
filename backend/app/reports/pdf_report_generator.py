@@ -50,7 +50,8 @@ CONTENT_WIDTH = PAGE_WIDTH - (20 * mm)
 
 
 def pdf_text(value: object) -> str:
-    return "" if value is None else str(value)
+    # No font has glyphs for tabs or carriage returns, which are common in spreadsheet cells.
+    return "" if value is None else str(value).replace("\r\n", "\n").replace("\r", "\n").replace("\t", "    ")
 
 
 def pdf_markup(value: object) -> str:

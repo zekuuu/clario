@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -15,7 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.routes import files, reports, setup, validation
 from app.config.constants import API_PREFIX, APP_DISPLAY_NAME, APP_VERSION, MAX_UPLOAD_REQUEST_BYTES
-from app.config.settings import default_data_directory, get_settings
+from app.config.settings import CLARIO_DATABASE_NAME, default_data_directory, get_settings
 from app.core.exceptions import AppError
 from app.core.logging import configure_logging
 from app.database.migrations import migrate
@@ -35,6 +36,10 @@ if PACKAGED:
     ALLOWED_ORIGINS = ALLOWED_ORIGINS[2:]
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"] if PACKAGED else ["127.0.0.1", "localhost", "testserver"]
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+# Heavy parsing runs in a worker thread so /health keeps answering; the desktop UI treats a slow
+# health check as a dead service. Data requests still run one at a time, as saved files expect.
+# ponytail: one global lock, per-session locks if parallel requests ever matter.
+_api_lock = asyncio.Lock()
 
 
 def ensure_writable_data_directory(directory: Path) -> None:
@@ -49,13 +54,21 @@ def ensure_writable_data_directory(directory: Path) -> None:
         raise RuntimeError(f"Clario cannot write to its data folder: {directory}") from error
 
 
+def mark_owned_data_directory(directory: Path) -> None:
+    """The uninstaller only removes a folder with this marker, so never claim one holding unrelated files."""
+    # run_server.py creates "logs" before the app starts; a database means Clario already owns the folder.
+    names = {path.name for path in directory.iterdir()}
+    if CLARIO_DATABASE_NAME in names or names <= {"logs"}:
+        (directory / ".clario-data-folder").write_text("Clario private data.", encoding="utf-8")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings.log_level)
     ensure_writable_data_directory(settings.data_directory)
-    if PACKAGED and settings.data_directory.resolve() == default_data_directory().resolve() and not any(settings.data_directory.iterdir()):
-        (settings.data_directory / ".clario-data-folder").write_text("Clario private data.", encoding="utf-8")
+    if PACKAGED and settings.data_directory.resolve() == default_data_directory().resolve():
+        mark_owned_data_directory(settings.data_directory)
     migrate()
     yield
 
@@ -88,6 +101,9 @@ async def reject_cross_site_writes(request: Request, call_next: Callable[[Reques
             return JSONResponse(status_code=411, content={"code": "LENGTH_REQUIRED", "detail": "Upload size must be known."})
         if int(length) > MAX_UPLOAD_REQUEST_BYTES:
             return JSONResponse(status_code=413, content={"code": "UPLOAD_TOO_LARGE", "detail": "The combined upload exceeds 105 MB."})
+    if request.url.path.startswith(API_PREFIX + "/"):
+        async with _api_lock:
+            return await call_next(request)
     return await call_next(request)
 
 
