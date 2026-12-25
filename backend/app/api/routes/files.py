@@ -1,4 +1,5 @@
 from fastapi import APIRouter, File, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from app.config.constants import MAX_FILES_PER_SESSION
 from app.core.exceptions import AppError
@@ -28,7 +29,7 @@ async def upload_files(files: list[UploadFile] = File(...)) -> list[UploadedFile
             identifier, name, path, size = await save_upload(upload)
             saved_ids.append(identifier)
             try:
-                sheets = inspect_sheets(path)
+                sheets = await run_in_threadpool(inspect_sheets, path)
             except AppError:
                 raise
             except Exception as error:
@@ -46,14 +47,14 @@ async def upload_files(files: list[UploadFile] = File(...)) -> list[UploadedFile
 
 @router.post("/data-source-preview", response_model=DataSourcePreview)
 async def data_source_preview(request: DataSourcePreviewRequest) -> DataSourcePreview:
-    return preview_data_source(request.data_source)
+    return await run_in_threadpool(preview_data_source, request.data_source)
 
 
 @router.post("/inspect-header")
 async def inspect_header_row(request: HeaderInspectionRequest) -> dict[str, object]:
     _, path, _ = get_file(request.file_id)
     try:
-        headers, samples = inspect_header(path, request.sheet_name, request.header_row)
+        headers, samples = await run_in_threadpool(inspect_header, path, request.sheet_name, request.header_row)
     except ValueError as error:
         raise AppError(str(error), "INVALID_HEADER_ROW", 422) from error
     return {"headers": headers, "sample_rows": samples}

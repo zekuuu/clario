@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -112,7 +113,7 @@ async def open_pdf(session_id: str, download: bool = Query(default=False)) -> Fi
 
 @router.post("/pdf", response_class=FileResponse)
 async def export_pdf(result: ValidationResult) -> FileResponse:
-    path = create_pdf(result)
+    path = await run_in_threadpool(create_pdf, result)
     return FileResponse(
         path,
         media_type="application/pdf",
