@@ -204,7 +204,7 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup }: { collapsed: boo
                         {phase === "current" && <CheckCircle2 aria-hidden="true" className="size-4 text-emerald-700" />}
                         {phase === "checking" ? "Checking for updates…" : phase === "current" ? "No newer release available" : "Check for a newer version"}
                       </div>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">Downloads and installation always require your approval.</p>
+                      <p className="mt-1 text-xs leading-5 text-slate-500">{phase === "current" && !previews ? "Only stable releases were checked. Turn on preview releases below to include early versions." : "Downloads and installation always require your approval."}</p>
                     </div>
                     <Button variant="outline" size="sm" loading={phase === "checking"} onClick={() => void check(previews)}><RefreshCw aria-hidden="true" className="size-4" /> Check now</Button>
                   </div>
