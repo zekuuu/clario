@@ -1,9 +1,11 @@
 """Gaps found while re-checking the 0.1.1 release audit."""
 
 import io
+import os
 import threading
 import time
 import zipfile
+from pathlib import Path
 from types import SimpleNamespace
 
 import openpyxl
@@ -18,7 +20,8 @@ from app.core.exceptions import AppError
 from app.database.migrations import migrate
 from app.extractors.csv_extractor import read_csv
 from app.main import app, mark_owned_data_directory
-from app.models.comparison_models import ComparisonRule, ExtractedFieldValue, ExtractedRecord
+from app.models.comparison_models import ComparisonRule, ExtractedFieldValue, ExtractedRecord, ValidationResult
+from app.reports import pdf_report_generator
 from app.reports.pdf_report_generator import pdf_markup
 from app.services import sheet_service
 from app.services.validation_service import _compare_rule
@@ -113,6 +116,21 @@ def test_uninstall_marker_only_claims_clario_folders(tmp_path, existing, owned):
 def test_pdf_hides_tab_and_carriage_return():
     markup = pdf_markup("a\tb\r\nc")
     assert "U+0009" not in markup and "\r" not in markup and "<br/>" in markup
+
+
+@pytest.mark.parametrize(("text", "font", "file_name"), [("\ud55c\uae00", "MalgunGothic", "malgun.ttf"), ("\u0e44\u0e17\u0e22", "LeelawadeeUI", "LeelawUI.ttf")])
+def test_pdf_uses_windows_fonts_for_korean_and_thai(tmp_path, text, font, file_name):
+    if not (Path(os.environ.get("WINDIR", "")) / "Fonts" / file_name).is_file():
+        pytest.skip(f"{file_name} is not installed")
+    assert pdf_markup(text) == f'<font name="{font}">{text}</font>'
+    result = ValidationResult(id="s", project_name=text, preset="custom_comparison_builder", created_at="2026-01-01T00:00:00Z", total_selected_rows=0)
+    path = pdf_report_generator.PdfReportGenerator().generate(result, tmp_path / "report.pdf")
+    assert path.read_bytes().startswith(b"%PDF")
+
+
+def test_pdf_shows_codes_when_a_windows_font_is_missing(monkeypatch):
+    monkeypatch.setattr(pdf_report_generator, "SYSTEM_FONTS", (("Missing", "not-a-font.ttf", ((0xAC00, 0xD7A3),)),))
+    assert "[U+D55C]" in pdf_markup("\ud55c")
 
 
 def _record(side: str, row: int, key: str) -> ExtractedRecord:

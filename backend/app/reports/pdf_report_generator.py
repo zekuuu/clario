@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
@@ -17,6 +18,12 @@ from app.reports.base_report_generator import BaseReportGenerator
 
 FONT_DIR = Path(__file__).resolve().parent / "fonts"
 FONT_NAMES = ("NotoSans", "NotoSansSC", "NotoEmoji")
+# Korean and Thai use fonts that ship with Windows instead of growing the installer.
+# Arabic and Hebrew stay as explicit codes: ReportLab would print them unjoined and in reverse.
+SYSTEM_FONTS = (
+    ("MalgunGothic", "malgun.ttf", ((0x3130, 0x318F), (0xAC00, 0xD7A3))),
+    ("LeelawadeeUI", "LeelawUI.ttf", ((0x0E00, 0x0E7F),)),
+)
 
 
 # ReportLab 4.5.1 emits non-BMP code points as raw hex instead of UTF-16BE
@@ -45,6 +52,24 @@ def register_fonts() -> dict[str, set[int]]:
     return coverage
 
 
+@lru_cache(maxsize=None)
+def system_font(name: str, file_name: str) -> frozenset[int]:
+    """Register a Windows font on first use; return its code points, or none if unavailable."""
+    try:
+        font = TTFont(name, os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", file_name))
+        pdfmetrics.registerFont(font)
+    except (OSError, ttfonts.TTFError):
+        return frozenset()
+    return frozenset(font.face.charWidths)
+
+
+def system_font_for(codepoint: int) -> str | None:
+    for name, file_name, ranges in SYSTEM_FONTS:
+        if any(first <= codepoint <= last for first, last in ranges) and codepoint in system_font(name, file_name):
+            return name
+    return None
+
+
 PAGE_WIDTH, _ = landscape(A4)
 CONTENT_WIDTH = PAGE_WIDTH - (20 * mm)
 
@@ -61,7 +86,7 @@ def pdf_markup(value: object) -> str:
         if char == "\n":
             characters.append(("NotoSans", char))
             continue
-        font = next((name for name in FONT_NAMES if ord(char) in coverage[name]), None)
+        font = next((name for name in FONT_NAMES if ord(char) in coverage[name]), None) or system_font_for(ord(char))
         # Preserve unsupported code points explicitly, instead of silently substituting '?'.
         characters.append((font or "NotoSans", char if font else f"[U+{ord(char):04X}]"))
     fragments = []
