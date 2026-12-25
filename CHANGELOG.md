@@ -3,6 +3,11 @@
 All notable changes to Clario are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- PDF reports print Korean and Thai text using the fonts included with Windows.
+- The update check says when only stable releases were checked and preview releases are off.
+
 ## [0.1.1] - 2026-12-25
 
 First public pre-release of the Windows desktop app. The setup was first published on 2026-12-24 and replaced on 2026-12-25
