@@ -23,30 +23,30 @@
 - **Build your own checks:** map fields between files and set the comparison rules in the Comparison Builder.
 - **Export reports:** save a PDF with the summary and every discrepancy found.
 - **Pick up where you left off:** sessions keep your files, setup and results.
-- **Stays on your PC:** spreadsheet files, sessions and reports stay local. Optional update checks contact GitHub.
+- **Stays on your PC:** your spreadsheets, sessions and reports never leave your computer. Clario only goes online to check for updates, if you ask it to.
 
 ## Install
 
 1. Download and run the setup.
-2. Choose **Only me** or **All Windows users**. Windows may request elevation.
-3. Choose the installation folder and shortcuts, or keep the defaults. If Clario is already installed, the wizard offers an in-place update or maintenance.
-4. Start Clario from the Start menu.
+2. Choose **Only me** or **All Windows users**. Windows may ask for permission.
+3. Keep the suggested folder and shortcuts, or change them. If Clario is already installed, the setup offers to update it.
+4. Open Clario from the Start menu. The first start can take up to a minute.
 
 > [!IMPORTANT]
-> The setup is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. Some antivirus programs may also flag it.
+> Windows may show "Windows protected your PC" because Clario does not have a Windows signing certificate yet. Click **More info**, then **Run anyway**. Some antivirus programs may also flag it.
 
-## Where your data is stored
+Setup may need an internet connection to add a Windows component that Clario uses.
 
-Sessions, uploaded copies and reports are kept in `%LOCALAPPDATA%\Clario\data`, private to your Windows account.
-- **Updating:** installing a new version over the old one keeps your data.
-- **Uninstalling:** your data is kept unless you explicitly remove the marked data folder in a per-user uninstall.
-- **Everyone on this PC:** the binaries are shared, but each Windows account has its own sessions. Machine-wide uninstall keeps personal data.
-- **WebView2:** installation needs internet access if the runtime is missing.
+## Your data
 
-Used an earlier development build? Clario finds the old data in `%USERPROFILE%\.clario` on first start and offers to **move** it, **copy** it, or **start fresh**.
+Your sessions, files and reports are private to your Windows account. To find them, open **Settings & updates** in Clario and choose **Open folder** next to **Local data folder**.
 
-## Known limitations
+- **Updating** keeps your data.
+- **Uninstalling** keeps your data, unless you installed for **Only me** and choose to remove it.
+- **Sharing a PC?** Each Windows account has its own sessions.
+- **Coming from 0.1.0?** Your old sessions are not moved automatically. The [README](https://github.com/zekuuu/clario#getting-started) explains how to copy them.
 
-- Windows only.
-- Use Settings & updates in Clario for signed updates. Automatic startup checks and preview releases are optional.
-- The first start can take up to a minute while the local service starts.
+## Good to know
+
+- Clario runs on Windows only.
+- To get early versions like this one as updates, turn on **Include preview releases** in **Settings & updates**.
