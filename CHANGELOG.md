@@ -3,6 +3,19 @@
 All notable changes to Clario are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-26
+
+### Changed
+
+- Clario is now proprietary. You may use the official installer, but the source code may not be copied or reused.
+- The installer includes the new license. Third-party libraries and fonts keep their own licenses.
+- The contribution terms changed to match the new license.
+- Release notes are written in plain language.
+
+### Removed
+
+- The 0.1.0 setup file is no longer stored in the repository.
+
 ## [0.1.1] - 2026-12-25
 
 First public pre-release of the Windows desktop app. The setup was first published on 2026-12-24 and replaced on 2026-12-25
