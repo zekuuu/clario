@@ -25,7 +25,7 @@ A desktop application for comparing, validating, and auditing spreadsheet data t
 
 <p align="center">
 <a href="https://github.com/zekuuu/clario/actions/workflows/ci.yml"><img src="https://github.com/zekuuu/clario/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-<a href="https://github.com/zekuuu/clario/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/pre--release-v0.1.1-0F766E" alt="Clario v0.1.1 pre-release"></a>
+<a href="https://github.com/zekuuu/clario/releases/tag/v0.1.2"><img src="https://img.shields.io/badge/pre--release-v0.1.2-0F766E" alt="Clario v0.1.2 pre-release"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-proprietary-555" alt="License: proprietary"></a>
 </p>
 
@@ -66,9 +66,9 @@ Built for workflows where accuracy matters, Clario helps teams identify inconsis
 
 # Download
 
-**[Download Clario v0.1.1 for Windows (x64)](https://github.com/zekuuu/clario/releases/download/v0.1.1/Clario_0.1.1_x64-setup.exe)**
+**[Download Clario v0.1.2 for Windows (x64)](https://github.com/zekuuu/clario/releases/download/v0.1.2/Clario_0.1.2_x64-setup.exe)**
 
-See the [v0.1.1 pre-release notes](https://github.com/zekuuu/clario/releases/tag/v0.1.1) or [all releases](https://github.com/zekuuu/clario/releases). Run the setup and choose **Only me** or **All Windows users**. Windows may request elevation for the installation.
+See the [v0.1.2 pre-release notes](https://github.com/zekuuu/clario/releases/tag/v0.1.2) or [all releases](https://github.com/zekuuu/clario/releases). Run the setup and choose **Only me** or **All Windows users**. Windows may request elevation for the installation.
 
 The setup is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. Each release includes a `.sha256` file so you can verify the download with `Get-FileHash`. Clario keeps spreadsheet data local. Open **Settings & updates** to check GitHub for signed updates manually. Startup checks and preview releases are optional; downloads and installation always require your approval.
 
@@ -451,7 +451,7 @@ cd ..
 
 To build the installer, run `.\build-desktop.ps1` from the repo root. It compiles the branded NSIS interface using the Visual Studio C++ build tools, packages the backend with PyInstaller into a sidecar (`desktop/tauri/binaries/`), then runs `tauri build` with `desktop/tauri/tauri.bundle.conf.json`, producing a single `Clario_<version>_x64-setup.exe`, copied to `releases/<version>/`.
 
-GitHub builds a downloadable Windows setup on each push to `main`, and also supports manual workflow runs. To prepare a GitHub release, bump the application versions, commit, then push a matching tag (for example, `git tag v0.1.1` followed by `git push origin v0.1.1`). The Release workflow builds the setup, attaches it, its SHA-256 checksum, signed updater signature and latest.json manifest to a draft pre-release, and retains the files as release assets. Tagged releases require the update signing secrets. Publish the draft from the GitHub Releases page. The packaged app starts the backend itself, shows the window immediately with a startup screen until `/health` answers, and stops the backend when it exits; the backend also exits on its own if the app process dies.
+GitHub builds a downloadable Windows setup on each push to `main`, and also supports manual workflow runs. To prepare a GitHub release, bump the application versions, commit, then push a matching tag (for example, `git tag v0.1.2` followed by `git push origin v0.1.2`). The Release workflow builds the setup, attaches it, its SHA-256 checksum, signed updater signature and latest.json manifest to a draft pre-release, and retains the files as release assets. Tagged releases require the update signing secrets. Publish the draft from the GitHub Releases page. The packaged app starts the backend itself, shows the window immediately with a startup screen until `/health` answers, and stops the backend when it exits; the backend also exits on its own if the app process dies.
 
 The branded setup wizard lets the user choose the installation scope, folder, Start menu shortcuts, desktop shortcut and whether to launch Clario. A dedicated uninstall.exe is available in the installation folder and in the Start menu when shortcuts are enabled. Existing installations offer an in-place update, repair or removal. In-place updates preserve the installation folder, scope, shortcuts and saved sessions. Both install scopes keep sessions private to each Windows account. Updates and ordinary uninstalls preserve the data. A per-user uninstall can explicitly remove a marked Clario data folder; machine-wide uninstalls preserve every user's sessions. Earlier custom/shared installations retain their old data folder. Back up the entire old data folder. For an earlier private custom installation, copy that data folder to `%LOCALAPPDATA%\Clario\data` while Clario is closed, only if the destination is empty. Data from shared installations should be transferred by its owner individually. WebView2 installation may require internet access if the runtime is missing.
 
