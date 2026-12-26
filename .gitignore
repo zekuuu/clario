@@ -39,3 +39,4 @@ backend/build/
 
 # Locally built setup artifacts; distribute through GitHub Releases.
 /releases/
+/docs/
