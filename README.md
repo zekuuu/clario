@@ -26,7 +26,7 @@ A desktop application for comparing, validating, and auditing spreadsheet data t
 <p align="center">
 <a href="https://github.com/zekuuu/clario/actions/workflows/ci.yml"><img src="https://github.com/zekuuu/clario/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 <a href="https://github.com/zekuuu/clario/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/pre--release-v0.1.1-0F766E" alt="Clario v0.1.1 pre-release"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/zekuuu/clario" alt="License: MIT"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-proprietary-555" alt="License: proprietary"></a>
 </p>
 
 </div>
@@ -477,4 +477,4 @@ The e2e suite mocks the backend and starts Vite on port 1420 automatically. Run 
 - Bug reports and suggestions: [open an issue](https://github.com/zekuuu/clario/issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a pull request.
 - Security problems: report them privately as described in [SECURITY.md](SECURITY.md).
 - Release history: [CHANGELOG.md](CHANGELOG.md).
-- Released under the [MIT License](LICENSE). The installer includes [third-party notices](THIRD_PARTY_NOTICES.txt) and font license files.
+- Clario is proprietary: you may use the official installer, but the source code may not be copied or reused. See [LICENSE](LICENSE). The installer includes [third-party notices](THIRD_PARTY_NOTICES.txt) and font license files.

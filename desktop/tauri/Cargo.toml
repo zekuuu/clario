@@ -2,7 +2,7 @@
 name = "clario"
 version = "0.1.1"
 description = "Local-first spreadsheet validation desktop shell for Clario"
-license = "MIT"
+license = "LicenseRef-Proprietary"
 repository = "https://github.com/zekuuu/clario"
 authors = ["Clario contributors"]
 edition = "2021"

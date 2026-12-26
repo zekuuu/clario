@@ -41,4 +41,4 @@ Please follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## License
 
-By contributing you agree that your contribution is released under the [MIT License](LICENSE).
+Clario is proprietary, see [LICENSE](LICENSE). By contributing you agree that Zean Kurt Balboa may use, change and sell your contribution as part of Clario.
