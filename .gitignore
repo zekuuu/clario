@@ -39,3 +39,6 @@ backend/build/
 
 # Locally built setup artifacts; distribute through GitHub Releases.
 /releases/
+
+# Private release audits; keep them outside the repository.
+docs/Clario-release-*.md
