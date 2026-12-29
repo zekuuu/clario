@@ -194,11 +194,24 @@ LRESULT CALLBACK ButtonProc(HWND control, UINT message, WPARAM wparam, LPARAM lp
         RemoveWindowSubclass(control, ButtonProc, id);
         return DefSubclassProc(control, message, wparam, lparam);
     }
+    switch (message) {
+    case WM_SETFOCUS: case WM_KILLFOCUS: case WM_ENABLE: case WM_SETTEXT: case WM_UPDATEUISTATE:
+    case BM_SETCHECK: case BM_SETSTATE: case BM_SETSTYLE: {
+        // For these messages Windows draws its own white button straight to the screen, and it stays
+        // there while setup prepares the next page. Keep that drawing off and paint ours at once.
+        const bool visible = (GetWindowLongPtrW(control, GWL_STYLE) & WS_VISIBLE) != 0;
+        if (visible) DefSubclassProc(control, WM_SETREDRAW, FALSE, 0);
+        LRESULT result = DefSubclassProc(control, message, wparam, lparam);
+        if (visible) {
+            DefSubclassProc(control, WM_SETREDRAW, TRUE, 0);
+            RedrawWindow(control, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+        }
+        return result;
+    }
+    }
     LRESULT result = DefSubclassProc(control, message, wparam, lparam);
     switch (message) {
-    case WM_MOUSEMOVE: case WM_MOUSELEAVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP:
-    case WM_SETFOCUS: case WM_KILLFOCUS: case WM_ENABLE: case WM_SETTEXT:
-    case BM_SETCHECK: case BM_SETSTATE: case WM_UPDATEUISTATE: case WM_KEYDOWN: case WM_KEYUP:
+    case WM_MOUSEMOVE: case WM_MOUSELEAVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_KEYDOWN: case WM_KEYUP:
         InvalidateRect(control, nullptr, FALSE);
         break;
     }
@@ -244,7 +257,7 @@ void AdvanceProgress(HWND control) {
     else if (!progress.measured && progress.removing) progress.target = std::max(progress.target, steps);
     const double gap = progress.target - progress.shown;
     if (gap <= 0) return;
-    progress.shown = gap < 0.002 ? progress.target : progress.shown + gap * 0.15;
+    progress.shown = gap < 0.01 ? progress.target : progress.shown + gap * 0.15;
     const int percent = static_cast<int>(progress.shown * 100);
     if (percent != progress.percent) {
         progress.percent = percent;
