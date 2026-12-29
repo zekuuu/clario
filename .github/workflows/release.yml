@@ -162,7 +162,9 @@ jobs:
             if ($draft -ne "true") { throw "Release $env:GITHUB_REF_NAME has already been published." }
             gh release upload $env:GITHUB_REF_NAME $setup "$setup.sha256" "$setup.sig" $manifest --clobber
           } else {
+            # Only stable versions are offered to people who did not ask for early versions.
+            $stage = if ($env:VERSION -match "^0\.|-") { @("--prerelease") } else { @() }
             gh release create $env:GITHUB_REF_NAME $setup "$setup.sha256" "$setup.sig" $manifest `
-              --draft --prerelease --generate-notes --notes-file release-notes.md --title "Clario $env:VERSION"
+              --draft @stage --generate-notes --notes-file release-notes.md --title "Clario $env:VERSION"
           }
           if ($LASTEXITCODE -ne 0) { throw "Uploading release assets failed." }
