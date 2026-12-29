@@ -18,7 +18,7 @@
 
 - **Compare spreadsheets:** match rows across files and check descriptions, quantities, units and prices.
 - **Build your own checks:** map fields between files and set the comparison rules in the Comparison Builder.
-- **Export reports:** save a PDF with the summary and every discrepancy found.
+- **Export reports:** save a PDF with the summary and every issue found.
 - **Pick up where you left off:** sessions keep your files, setup and results.
 - **Stays on your PC:** your spreadsheets, sessions and reports never leave your computer. Clario only goes online to look for new versions, and you can turn that off.
 
@@ -36,7 +36,7 @@ Setup may need an internet connection to add a Windows component that Clario use
 
 ## Your data
 
-Your sessions, files and reports are private to your Windows account. To find them, open **Settings & updates** in Clario and choose **Open folder** next to **Local data folder**.
+Your sessions, files and reports are private to your Windows account. To find them, open **Settings & updates** in Clario and choose **Open folder** next to **Your data folder**.
 
 - **Updating** keeps your data. Clario downloads new versions in the background and installs them with a quick restart.
 - **Uninstalling** keeps your data, unless you installed for **Only me** and choose to remove it.

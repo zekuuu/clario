@@ -1,16 +1,17 @@
-import { AlertTriangle, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { checkBackendHealth, restartBackend } from "../../services/apiClient";
 import { Button } from "../ui/Button";
 import { Logo } from "./AppShell";
 
-// A cold start of the packaged backend (unpacking + antivirus scan) has been measured at ~40 s.
-const START_TIMEOUT_MS = 90_000;
+// A cold start of the packaged backend is mostly antivirus scanning: ~40 s is common and 110 s has been
+// measured right after an update. So this only changes the message; Clario keeps waiting.
+const SLOW_START_MS = 60_000;
 const POLL_INTERVAL_MS = 500;
 
 /** Shows a start-up screen until the local service answers, so the window can appear immediately. */
 export function BackendGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<"starting" | "ready" | "failed">("starting");
+  const [state, setState] = useState<"starting" | "ready" | "slow">("starting");
   const [attempt, setAttempt] = useState(0);
   const [failure, setFailure] = useState("");
 
@@ -23,14 +24,8 @@ export function BackendGate({ children }: { children: ReactNode }) {
           await checkBackendHealth();
           if (!cancelled) setState("ready");
           return;
-        } catch (cause) {
-          if (Date.now() - started > START_TIMEOUT_MS) {
-            if (!cancelled) {
-              setFailure(cause instanceof Error ? cause.message : "Clario did not respond.");
-              setState("failed");
-            }
-            return;
-          }
+        } catch {
+          if (!cancelled && Date.now() - started > SLOW_START_MS) setState("slow");
           await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
         }
       }
@@ -57,11 +52,11 @@ export function BackendGate({ children }: { children: ReactNode }) {
         ) : (
           <>
             <h1 className="mt-6 flex items-center gap-2 text-base font-semibold text-slate-900">
-              <AlertTriangle aria-hidden="true" className="size-4 text-red-600" />
-              Clario couldn't start
+              <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-slate-500" />
+              Still starting…
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Try again. If this keeps happening, close Clario and open it again, or restart your PC.
+              This is taking longer than usual. Your antivirus may be checking Clario, which can happen after an update. Clario will open by itself when it is ready.
             </p>
             {failure && <p className="mt-3 text-sm text-red-700" role="alert">{failure}</p>}
             <Button
@@ -74,7 +69,7 @@ export function BackendGate({ children }: { children: ReactNode }) {
                 }).catch((cause: unknown) => setFailure(String(cause)));
               }}
             >
-              Try again
+              Try starting again
             </Button>
           </>
         )}
