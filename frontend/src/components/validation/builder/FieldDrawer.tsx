@@ -94,7 +94,7 @@ export function FieldDrawer({
             checked={draft.required}
             onChange={(checked) => setDraft({ ...draft, required: checked })}
             label="Required field"
-            help="Reports an issue when this field is blank."
+            help="Reports a discrepancy when this field is blank."
           />
         </EditorSection>
 

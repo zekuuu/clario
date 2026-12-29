@@ -27,3 +27,4 @@ LangString webview2Downloading ${LANG_ENGLISH} "Downloading a Windows component.
 LangString webview2InstallError ${LANG_ENGLISH} "A Windows component could not be installed (code $1)"
 LangString webview2InstallSuccess ${LANG_ENGLISH} "Windows component installed"
 LangString deleteAppData ${LANG_ENGLISH} "Also remove my saved sessions and reports (only when installed for me)"
+LangString noPermissionToCloseApp ${LANG_ENGLISH} "${PRODUCTNAME} is open and could not be closed. Close it yourself, then try again."

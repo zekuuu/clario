@@ -338,6 +338,23 @@ LangString choowHowToInstall 0 ""
   !include "{{this}}"
 {{/each}}
 
+!macro ClarioKeepPrevious FILE
+  ${If} ${FileExists} "$INSTDIR\${FILE}"
+    Delete "$INSTDIR\${FILE}.old"
+    Rename "$INSTDIR\${FILE}" "$INSTDIR\${FILE}.old"
+  ${EndIf}
+!macroend
+
+!macro ClarioRestorePrevious FILE
+  ${If} ${FileExists} "$INSTDIR\${FILE}.old"
+    Delete "$INSTDIR\${FILE}"
+    Rename "$INSTDIR\${FILE}.old" "$INSTDIR\${FILE}"
+  ${EndIf}
+!macroend
+
+; Skipping a file that cannot be written would leave two versions mixed together.
+AllowSkipFiles off
+
 Function .onInit
   ${GetParameters} $InstallerArgs
   ${GetOptions} $InstallerArgs "/P" $PassiveMode
@@ -438,6 +455,11 @@ Section Install
 
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
+  ; The app and its service only work as a pair of the same version. Keep the installed pair
+  ; until the new one is complete, so a failed update can go back to it.
+  !insertmacro ClarioKeepPrevious "${MAINBINARYNAME}.exe"
+  !insertmacro ClarioKeepPrevious "clario-backend.exe"
+
   ; Copy main executable
   File "${MAINBINARYSRCPATH}"
 
@@ -453,6 +475,9 @@ Section Install
   {{#each binaries}}
     File /a "/oname={{this}}" "{{no-escape @key}}"
   {{/each}}
+
+  Delete "$INSTDIR\${MAINBINARYNAME}.exe.old"
+  Delete "$INSTDIR\clario-backend.exe.old"
 
   ; Create file associations
   {{#each file_associations as |association| ~}}
@@ -564,8 +589,10 @@ Function .onInstSuccess
   ${EndIf}
 FunctionEnd
 
-; An update closes Clario first, so reopen the version that is still installed if it fails.
+; An update closes Clario first, so put back and reopen the previous version if it fails.
 Function .onInstFailed
+  !insertmacro ClarioRestorePrevious "${MAINBINARYNAME}.exe"
+  !insertmacro ClarioRestorePrevious "clario-backend.exe"
   ${If} $UpdateMode = 1
   ${AndIf} $PassiveMode = 1
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
@@ -618,6 +645,8 @@ Section Uninstall
   ; Delete the app directory and its content from disk
   ; Copy main executable
   Delete "$INSTDIR\${MAINBINARYNAME}.exe"
+  Delete "$INSTDIR\${MAINBINARYNAME}.exe.old"
+  Delete "$INSTDIR\clario-backend.exe.old"
 
   ; Delete resources
   {{#each resources}}

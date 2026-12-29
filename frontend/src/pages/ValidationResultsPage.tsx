@@ -84,8 +84,8 @@ export function ValidationResultsPage() {
     <div>
       <PageHeader
         eyebrow="Step 4 of 5"
-        title="Review the issues found"
-        description={`${plural(result.discrepancies.length, "issue", "issues")} across ${plural(result.total_selected_rows, "selected row")}. Each issue shows its file, sheet, row, field, and rule.`}
+        title="Review discrepancies"
+        description={`${plural(result.discrepancies.length, "discrepancy", "discrepancies")} across ${plural(result.total_selected_rows, "selected row")}. Each discrepancy shows its file, sheet, row, field, and rule.`}
         action={(
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
@@ -112,7 +112,7 @@ export function ValidationResultsPage() {
 
       <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 border-b border-slate-200 py-3 sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0">
         {[
-          ["Issues", result.discrepancies.length],
+          ["Discrepancies", result.discrepancies.length],
           ["High", result.breakdown.high ?? 0],
           ["Medium", result.breakdown.medium ?? 0],
           ["Low", result.breakdown.low ?? 0],
@@ -128,7 +128,7 @@ export function ValidationResultsPage() {
       <div className="grid items-start gap-5 pt-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="h-fit self-start rounded-2xl border border-slate-200 bg-panel p-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">Issues by rule</h2>
+            <h2 className="text-sm font-semibold">Discrepancies by rule</h2>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{result.rule_summaries.length}</span>
           </div>
           <div className="mt-3 max-h-[calc(100dvh-18rem)] space-y-2 overflow-y-auto pr-1">
@@ -150,7 +150,7 @@ export function ValidationResultsPage() {
         <section className="min-w-0">
           <div className="mb-5 flex gap-3">
             <label className="relative flex-1">
-              <span className="sr-only">Search issues</span>
+              <span className="sr-only">Search discrepancies</span>
               <Search aria-hidden="true" className="absolute left-3 top-3 size-4 text-slate-500" />
               <input
                 type="search"
@@ -191,7 +191,7 @@ export function ValidationResultsPage() {
             {result.discrepancies.length === 0 ? (
               <div className="flex flex-col items-center gap-2 p-10 text-center">
                 <CheckCircle2 aria-hidden="true" className="size-8 text-emerald-600" />
-                <p className="text-sm font-semibold text-slate-900">No issues found</p>
+                <p className="text-sm font-semibold text-slate-900">No discrepancies found</p>
                 <p className="text-sm text-slate-600">Every enabled rule passed for {plural(result.total_selected_rows, "selected row")}.</p>
               </div>
             ) : (
@@ -239,7 +239,7 @@ export function ValidationResultsPage() {
                     ))}
                   </tbody>
                 </table>
-                {!filtered.length && <p className="p-8 text-center text-sm text-slate-500">No issues match your search or filter.</p>}
+                {!filtered.length && <p className="p-8 text-center text-sm text-slate-500">No discrepancies match your search or filter.</p>}
               </div>
             )}
           </div>

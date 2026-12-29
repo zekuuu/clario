@@ -93,7 +93,7 @@ export function RuleDrawer({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SelectInput
               label="Severity"
-              help="Controls how important this issue appears in results."
+              help="Controls how important this discrepancy appears in results."
               value={draft.severity}
               options={(Object.keys(severityLabels) as Severity[]).map((value) => ({ value, label: severityLabels[value] }))}
               onChange={(value) => setDraft({ ...draft, severity: value as Severity })}
@@ -272,10 +272,10 @@ export function RuleDrawer({
           {draft.strictness === "numeric_tolerance" || draft.strictness === "currency_tolerance" ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {draft.strictness === "numeric_tolerance" ? (
-                <TextInput label="Allow a small number difference" help="How far apart two numbers can be before this rule reports an issue." value={draft.numeric_tolerance ?? ""} onChange={(value) => setDraft({ ...draft, numeric_tolerance: value || null })} />
+                <TextInput label="Allow a small number difference" help="How far apart two numbers can be before this rule reports a discrepancy." value={draft.numeric_tolerance ?? ""} onChange={(value) => setDraft({ ...draft, numeric_tolerance: value || null })} />
               ) : null}
               {draft.strictness === "currency_tolerance" ? (
-                <TextInput label="Allow a small amount difference" help="How far apart two amounts can be before this rule reports an issue." value={draft.currency_tolerance ?? ""} onChange={(value) => setDraft({ ...draft, currency_tolerance: value || null })} />
+                <TextInput label="Allow a small amount difference" help="How far apart two amounts can be before this rule reports a discrepancy." value={draft.currency_tolerance ?? ""} onChange={(value) => setDraft({ ...draft, currency_tolerance: value || null })} />
               ) : null}
             </div>
           ) : null}

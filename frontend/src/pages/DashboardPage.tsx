@@ -89,7 +89,7 @@ export function DashboardPage() {
                 </div>
               </li>
             );
-          })}</ul> : <EmptyState icon={FileCheck2} title="No sessions yet" description="Choose your spreadsheets, set what to compare, review the issues found, and export a report." />}
+          })}</ul> : <EmptyState icon={FileCheck2} title="No sessions yet" description="Choose your spreadsheets, set what to compare, review the discrepancies, and export a report." />}
         </section>
         <aside aria-labelledby="workflow-steps-title" className="h-fit rounded-2xl border border-slate-200 bg-panel p-5"><h2 id="workflow-steps-title" className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600">Workflow</h2><ol className="mt-4 space-y-4 text-sm">{["Upload files", "Row setup", "Comparison builder", "Validation results", "Export report"].map((step, index) => <li className="flex gap-3" key={step}><span className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{index + 1}</span><span className="pt-0.5 text-slate-700">{step}</span></li>)}</ol></aside>
       </div>
@@ -98,6 +98,6 @@ export function DashboardPage() {
 }
 
 function issueLabel(count: number) {
-  if (!count) return "No issues";
-  return `${count} ${count === 1 ? "issue" : "issues"}`;
+  if (!count) return "No discrepancies";
+  return `${count} ${count === 1 ? "discrepancy" : "discrepancies"}`;
 }

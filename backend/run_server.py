@@ -6,8 +6,12 @@ frozen executable can start the same app without the uvicorn CLI.
 
 import argparse
 import os
+import shutil
 import sys
+import tempfile
 import threading
+import time
+from pathlib import Path
 
 import uvicorn
 
@@ -31,13 +35,27 @@ def exit_when_parent_exits(parent_pid: int) -> None:
             kernel32.WaitForSingleObject(handle, infinite)
             os._exit(0)
         else:
-            import time
-
             while os.getppid() == parent_pid:
                 time.sleep(1)
             os._exit(0)
 
     threading.Thread(target=watch, name="parent-watchdog", daemon=True).start()
+
+
+def remove_leftover_unpacked_files(temp: Path, current: Path) -> None:
+    """Versions up to 1.0.0 left their unpacked copy in the temp folder every time Clario closed."""
+    for folder in temp.glob("_MEI*"):
+        try:
+            # Other programs use the same folder prefix, so require a file only Clario has.
+            ours = (folder / "app" / "reports" / "fonts" / "NotoSansSC.ttf").is_file()
+            if folder == current or not ours or time.time() - folder.stat().st_mtime < 3600:
+                continue
+            # Windows refuses to rename a folder in use, so a running copy is never touched.
+            unused = folder.with_name(f"clario-unused-{folder.name}")
+            folder.rename(unused)
+            shutil.rmtree(unused, ignore_errors=True)
+        except OSError:
+            continue
 
 
 def main() -> None:
@@ -47,6 +65,10 @@ def main() -> None:
 
     if args.parent_pid:
         exit_when_parent_exits(args.parent_pid)
+
+    if getattr(sys, "frozen", False):
+        current = Path(sys._MEIPASS)  # type: ignore[attr-defined]
+        threading.Thread(target=remove_leftover_unpacked_files, args=(Path(tempfile.gettempdir()), current), daemon=True).start()
 
     settings = get_settings()
     # A windowed (--noconsole) PyInstaller build has no stdout/stderr; uvicorn's logging would fail.

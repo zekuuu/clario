@@ -5,7 +5,7 @@ use std::process::{Child, Command};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use tauri::{Manager, RunEvent};
+use tauri::Manager;
 
 /// Must match the backend default port, the frontend API URL, and the CSP `connect-src`.
 const BACKEND_ADDR: &str = "127.0.0.1:8766";
@@ -72,20 +72,6 @@ fn spawn_backend(token: &str) -> std::io::Result<Child> {
     command.spawn()
 }
 
-/// A PyInstaller one-file build runs as a bootloader plus a child interpreter, so kill the whole tree.
-fn stop_backend(child: &mut Child) {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        let _ = Command::new("taskkill")
-            .args(["/PID", &child.id().to_string(), "/T", "/F"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .status();
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     std::env::remove_var(COMPAT_LAYER);
@@ -136,12 +122,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("failed to build desktop application");
 
-    app.run(|app_handle, event| {
-        if let RunEvent::Exit = event {
-            let child = app_handle.state::<Backend>().0.lock().ok().and_then(|mut guard| guard.take());
-            if let Some(mut child) = child {
-                stop_backend(&mut child);
-            }
-        }
-    });
+    // Nothing stops the backend here: it watches this process and exits with it. Killing it instead
+    // left its unpacked files (about 45 MB) in the temp folder after every close.
+    app.run(|_, _| {});
 }

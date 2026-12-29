@@ -144,7 +144,6 @@ async fn fetch_update(
 
     let base = format!("{RELEASES_PAGE}/download/v{version}");
     let manifest = format!("{base}/latest.json").parse().map_err(|_| "Could not check for updates right now. Try again later.")?;
-    let app = window.app_handle().clone();
     let mut update = window.app_handle()
         .updater_builder()
         .endpoints(vec![manifest]).map_err(|error| error.to_string())?
@@ -152,14 +151,6 @@ async fn fetch_update(
         // Setup asks nothing: it shows a progress bar, closes and reopens Clario. Not fully silent,
         // because a virus scan can stretch this past a minute and a blank screen looks like a crash.
         .installer_args(["/P", "/R"])
-        .on_before_exit(move || {
-            // The Windows updater exits the process directly. Stop our own sidecar first.
-            if let Ok(mut child) = app.state::<super::Backend>().0.lock() {
-                if let Some(mut process) = child.take() {
-                    super::stop_backend(&mut process);
-                }
-            }
-        })
         .build().map_err(|error| error.to_string())?
         .check().await.map_err(|error| failed("update check", error, "Could not check for updates right now. Try again later."))?
         .ok_or_else(|| "This update could not be confirmed as safe, so it was not offered. Try again later.".to_string())?;

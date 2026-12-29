@@ -201,8 +201,8 @@ test("main comparison workflow stays usable", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Run validation" })).toBeEnabled();
   await page.getByRole("button", { name: "Run validation" }).click();
 
-  await expect(page.getByRole("heading", { name: "Review the issues found" })).toBeVisible();
-  await expect(page.getByText("0 issues across 4 selected rows")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review discrepancies" })).toBeVisible();
+  await expect(page.getByText("0 discrepancies across 4 selected rows")).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Export report" })).toBeVisible();
 });
 
