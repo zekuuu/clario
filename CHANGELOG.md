@@ -10,7 +10,7 @@ First stable release.
 ### Added
 
 - Clario updates itself. It looks for new versions when it opens and every 6 hours while it is open, and downloads them in the background.
-- When an update is ready, Clario installs it and restarts by itself on the home screen. If you are in the middle of something, it waits until you click **Restart now**. There is no setup window to click through.
+- When an update is ready, Clario installs it and restarts by itself on the home screen. If you are in the middle of something, it waits until you click **Restart now**. Setup only shows a progress bar, with nothing to click.
 - You can turn automatic updates off in **Settings & updates**.
 - After an update, Clario tells you whether it worked.
 

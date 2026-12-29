@@ -149,9 +149,9 @@ async fn fetch_update(
         .updater_builder()
         .endpoints(vec![manifest]).map_err(|error| error.to_string())?
         .timeout(Duration::from_secs(20))
-        // No setup window for a personal install. An all-users install shows a progress bar, because
-        // Windows has to ask for permission and any problem must be visible. Both reopen Clario.
-        .installer_args(if installed_for_me() { ["/S", "/R"] } else { ["/P", "/R"] })
+        // Setup asks nothing: it shows a progress bar, closes and reopens Clario. Not fully silent,
+        // because a virus scan can stretch this past a minute and a blank screen looks like a crash.
+        .installer_args(["/P", "/R"])
         .on_before_exit(move || {
             // The Windows updater exits the process directly. Stop our own sidecar first.
             if let Ok(mut child) = app.state::<super::Backend>().0.lock() {
