@@ -24,6 +24,7 @@ First stable release.
 
 ### Fixed
 
+- Clario no longer gives up when it starts slowly, for example while an antivirus checks it after an update. It opens by itself when ready.
 - Buttons in the setup window no longer turn white when a page changes or the installation finishes.
 - The suggested session name no longer mixes with a name you are already typing.
 

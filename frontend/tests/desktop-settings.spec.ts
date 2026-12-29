@@ -140,3 +140,22 @@ test("Check now shows that it is working before it shows the result", async ({ p
   await expect(dialog.getByText("Clario is up to date")).toBeVisible();
   await expect(dialog.getByText(/^Last checked today at/)).toBeVisible();
 });
+
+test("a very slow start explains itself and still opens without a click", async ({ page }) => {
+  await page.clock.install();
+  await installedApp(page, [null]);
+  let ready = false;
+  await page.route("**/health", route => ready ? route.fulfill({ json: { status: "ok" } }) : route.abort());
+  await page.goto("/");
+  await expect(page.getByText("Starting Clario…")).toBeVisible();
+  await expect(async () => {
+    await page.clock.runFor("00:10");
+    await expect(page.getByText("Still starting…")).toBeVisible({ timeout: 100 });
+  }).toPass();
+  await expect(page.getByText("Failed to fetch")).toHaveCount(0);
+  ready = true;
+  await expect(async () => {
+    await page.clock.runFor("00:02");
+    await expect(page.getByRole("heading", { name: "Validation sessions" })).toBeVisible({ timeout: 100 });
+  }).toPass();
+});
