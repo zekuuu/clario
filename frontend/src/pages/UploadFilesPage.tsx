@@ -64,6 +64,7 @@ export function UploadFilesPage() {
   const [fileError, setFileError] = useState("");
   const [sessionNameError, setSessionNameError] = useState("");
   const [dragActive, setDragActive] = useState(false);
+  const nameEdited = useRef(false);
   const [pendingRemoval, setPendingRemoval] = useState<UploadedFile | null>(null);
 
   useEffect(() => {
@@ -72,10 +73,10 @@ export function UploadFilesPage() {
     let active = true;
     void listRecentSessions()
       .then((sessions) => {
-        if (active) setProjectName(nextSessionName(sessions.map((session) => session.project_name)));
+        if (active && !nameEdited.current) setProjectName(nextSessionName(sessions.map((session) => session.project_name)));
       })
       .catch(() => {
-        if (active) setProjectName(DEFAULT_SESSION_NAME);
+        if (active && !nameEdited.current) setProjectName(DEFAULT_SESSION_NAME);
       });
     return () => {
       active = false;
@@ -208,6 +209,7 @@ export function UploadFilesPage() {
               id="session-name"
               placeholder={DEFAULT_SESSION_NAME}
               value={projectName}
+              onFocus={() => { nameEdited.current = true; }}
               onChange={(event) => {
                 setProjectName(event.target.value);
                 if (event.target.value.trim()) setSessionNameError("");

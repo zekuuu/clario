@@ -1,5 +1,5 @@
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -222,11 +222,16 @@ pub async fn download_update(
         (update, cancelled)
     };
     let mut downloaded = 0_u64;
+    let mut reported = Instant::now();
     let result = tokio::select! {
         result = update.download(
             |bytes, total| {
                 downloaded = downloaded.saturating_add(bytes as u64);
-                let _ = progress.send(DownloadProgress { downloaded, total });
+                // Thousands of small chunks would make the window fall behind the real download.
+                if reported.elapsed() >= Duration::from_millis(100) || total == Some(downloaded) {
+                    reported = Instant::now();
+                    let _ = progress.send(DownloadProgress { downloaded, total });
+                }
             },
             || {},
         ) => result.map(Some).map_err(|error| failed("update download", error, "The update could not be downloaded or did not pass its safety check. Try again.")),

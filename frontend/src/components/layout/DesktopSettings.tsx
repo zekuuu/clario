@@ -16,8 +16,11 @@ const autoKey = "clario:updates:auto-check";
 const previewKey = "clario:updates:preview";
 const installingKey = "clario:updates:installing";
 const failedKey = "clario:updates:failed";
+const lastCheckedKey = "clario:updates:last-checked";
 const AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const RESTART_DELAY_MS = 30_000;
+/** A check often answers in a blink, which reads as "nothing happened". */
+const MIN_CHECK_MS = 900;
 
 function readPreference(key: string, fallback: boolean) {
   try {
@@ -46,6 +49,30 @@ function takeInstallingVersion() {
 function failedBefore(version: string) {
   try { return localStorage.getItem(failedKey) === version; }
   catch { return true; }
+}
+
+function readLastChecked() {
+  try {
+    const saved = new Date(localStorage.getItem(lastCheckedKey) ?? "");
+    return Number.isNaN(saved.getTime()) ? null : saved;
+  }
+  catch { return null; }
+}
+
+function describeTime(time: Date) {
+  const clock = time.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return time.toDateString() === new Date().toDateString() ? `today at ${clock}` : `${time.toLocaleDateString(undefined, { month: "short", day: "numeric" })} at ${clock}`;
+}
+
+/** Release notes are written in Markdown; show them as plain text. */
+function plainNotes(notes: string) {
+  return notes
+    .replace(/^## .*\n+/, "")
+    .replace(/^#+\s*/gm, "")
+    .replace(/^- /gm, "• ")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .trim();
 }
 
 function megabytes(bytes: number) {
@@ -89,6 +116,7 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup, idle }: {
   const [progress, setProgress] = useState<DownloadProgress>({ downloaded: 0, total: null });
   const [error, setError] = useState("");
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [lastChecked, setLastChecked] = useState(readLastChecked);
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const startupChecked = useRef(false);
   const checking = useRef(false);
@@ -127,18 +155,25 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup, idle }: {
     else setPhase("ready");
   }, [install]);
 
-  const check = useCallback(async (includePreviews: boolean, downloadToo: boolean) => {
+  const check = useCallback(async (includePreviews: boolean, downloadToo: boolean, minimumMs = 0) => {
     if (!installedApp || checking.current) return;
     checking.current = true;
     setError("");
     setUpdate(null);
     setPhase("checking");
     let found: UpdateInfo | null = null;
+    const shownLongEnough = new Promise(resolve => window.setTimeout(resolve, minimumMs));
     try {
       found = await invoke<UpdateInfo | null>("check_update", { includePreviews });
+      await shownLongEnough;
+      const now = new Date();
+      setLastChecked(now);
+      try { localStorage.setItem(lastCheckedKey, now.toISOString()); }
+      catch { /* Only the time shown in settings is lost. */ }
       setUpdate(found);
       setPhase(found ? "available" : "current");
     } catch (cause) {
+      await shownLongEnough;
       setError(String(cause));
       setPhase("idle");
     } finally {
@@ -195,8 +230,8 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup, idle }: {
   const updateSteps = update && (
     <>
       {phase === "downloading" && <div className="mt-3">
-        <div className="mb-2 flex justify-between text-xs text-slate-600"><span>{percent === 100 ? "Checking the download…" : "Downloading update…"}</span><span>{percent}%</span></div>
-        <progress aria-label="Update download progress" max={100} value={percent} className="block h-2 w-full appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-slate-200 [&::-webkit-progress-value]:bg-brand" />
+        <div className="mb-2 flex justify-between text-xs text-slate-600"><span>{percent === 100 ? "Checking the download…" : "Downloading update…"}</span><span className="tabular-nums">{(progress.downloaded / 1024 / 1024).toFixed(1)} of {megabytes(total)}</span></div>
+        <progress aria-label="Update download progress" max={100} value={percent} className="block h-2 w-full appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-slate-200 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-brand [&::-webkit-progress-value]:transition-[inline-size] [&::-webkit-progress-value]:duration-200" />
       </div>}
       {phase === "ready" && <p className="mt-2 text-xs leading-5 text-slate-700">{hasUnsavedSetup ? "Restarting now loses the fields and rules you have not run yet. Saved sessions and reports are kept." : restartsAlone ? "Clario will restart in less than a minute to finish the update." : "Restart Clario to finish the update. It only takes a moment."}</p>}
       {phase === "installing" && <p className="mt-2 text-xs leading-5 text-slate-600">Installing. Clario will close and open again by itself.</p>}
@@ -226,7 +261,7 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup, idle }: {
           other corners hold page buttons and toasts. */}
       <div role="status">
         {showNotice && (
-          <div className="fixed bottom-32 left-3 z-[120] w-62 rounded-2xl border border-slate-300 bg-panel p-4 shadow-xl shadow-slate-900/20">
+          <div className="update-fade fixed bottom-32 left-3 z-[120] w-62 rounded-2xl border border-slate-300 bg-panel p-4 shadow-xl shadow-slate-900/20">
             <p className="text-sm font-semibold text-slate-950">{updateTitle}</p>
             {phase === "available" && <p className="mt-1 text-xs leading-5 text-slate-600">You have version {appConfig.version}. Clario will restart when the update is done.</p>}
             {error && <p role="alert" className="mt-2 text-xs leading-5 text-red-700">{error}</p>}
@@ -254,7 +289,7 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup, idle }: {
                 {!installedApp ? (
                   <p className="text-sm leading-6 text-slate-600">You can update Clario from the installed Windows app.</p>
                 ) : update ? (
-                  <>
+                  <div className="update-fade">
                     <div className="flex items-start gap-3">
                       <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700"><ArrowDownToLine aria-hidden="true" className="size-4" /></div>
                       <div className="min-w-0">
@@ -262,19 +297,23 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup, idle }: {
                         <p className="mt-1 text-xs text-slate-500">{megabytes(update.size)}{update.preview ? " · Early version" : ""}</p>
                       </div>
                     </div>
-                    {update.notes && <details className="mt-3 rounded-lg border border-slate-200 bg-panel px-3 py-2 text-xs text-slate-600"><summary className="cursor-pointer font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">What's new</summary><p className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap break-words leading-5">{update.notes}</p></details>}
+                    {update.notes && <details className="mt-3 rounded-lg border border-slate-200 bg-panel px-3 py-2 text-xs text-slate-600"><summary className="cursor-pointer font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">What's new</summary><p className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap break-words leading-5">{plainNotes(update.notes)}</p></details>}
                     {updateSteps}
-                  </>
+                  </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-                        {phase === "current" && <CheckCircle2 aria-hidden="true" className="size-4 text-emerald-700" />}
-                        {phase === "checking" ? "Checking for updates…" : phase === "current" ? "Clario is up to date" : "Check for a newer version"}
+                    <div className="flex min-w-0 flex-1 items-center gap-3" role="status">
+                      <div className={`grid size-9 shrink-0 place-items-center rounded-lg transition-colors duration-300 ${phase === "current" ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>
+                        {phase === "current"
+                          ? <CheckCircle2 key="done" aria-hidden="true" className="update-fade size-4" />
+                          : <RefreshCw key="check" aria-hidden="true" className={`size-4 ${phase === "checking" ? "animate-spin" : ""}`} />}
                       </div>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">{phase === "current" && !previews ? "You have the latest version. To get early versions too, turn on the option below." : "Clario asks you before it updates."}</p>
+                      <div key={phase} className="update-fade min-w-0">
+                        <p className="text-sm font-semibold text-slate-950">{phase === "checking" ? "Checking for updates…" : phase === "current" ? "Clario is up to date" : "Check for updates"}</p>
+                        <p className="mt-0.5 text-xs leading-5 text-slate-500">{phase === "checking" ? "This only takes a moment." : lastChecked ? `Last checked ${describeTime(lastChecked)}` : "Not checked yet"}</p>
+                      </div>
                     </div>
-                    <Button variant="outline" size="sm" loading={phase === "checking"} onClick={() => void check(previews, autoCheck)}><RefreshCw aria-hidden="true" className="size-4" /> Check now</Button>
+                    <Button variant="outline" size="sm" disabled={phase === "checking"} onClick={() => void check(previews, autoCheck, MIN_CHECK_MS)}>{phase === "checking" ? "Checking…" : "Check now"}</Button>
                   </div>
                 )}
               </div>

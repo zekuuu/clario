@@ -125,3 +125,17 @@ test("turning automatic checks off stops them", async ({ page }) => {
   await page.clock.runFor("12:00:01");
   expect(await commands(page)).not.toContain("check_update");
 });
+
+test("Check now shows that it is working before it shows the result", async ({ page }) => {
+  await installedApp(page, [null]);
+  await page.addInitScript(() => localStorage.setItem("clario:updates:auto-check", "false"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings & updates" }).click();
+  const dialog = page.getByRole("dialog", { name: "Settings & updates" });
+  await expect(dialog.getByText("Not checked yet")).toBeVisible();
+  await dialog.getByRole("button", { name: "Check now" }).click();
+  await expect(dialog.getByText("Checking for updates…")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Checking…" })).toBeDisabled();
+  await expect(dialog.getByText("Clario is up to date")).toBeVisible();
+  await expect(dialog.getByText(/^Last checked today at/)).toBeVisible();
+});
