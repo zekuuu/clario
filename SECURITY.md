@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Clario is in pre-release. Only the latest published release receives security fixes.
+Only the latest published release receives security fixes.
 
 | Version | Supported |
 | ------- | --------- |

@@ -8,9 +8,6 @@
 
 </div>
 
-> [!NOTE]
-> This is a pre-release. It works end to end, but it is still early. Please report problems in [Issues](https://github.com/zekuuu/clario/issues).
-
 ## Download
 
 <p align="center">
@@ -23,7 +20,7 @@
 - **Build your own checks:** map fields between files and set the comparison rules in the Comparison Builder.
 - **Export reports:** save a PDF with the summary and every discrepancy found.
 - **Pick up where you left off:** sessions keep your files, setup and results.
-- **Stays on your PC:** your spreadsheets, sessions and reports never leave your computer. Clario only goes online to check for updates, if you ask it to.
+- **Stays on your PC:** your spreadsheets, sessions and reports never leave your computer. Clario only goes online to look for new versions, and you can turn that off.
 
 ## Install
 
@@ -41,7 +38,7 @@ Setup may need an internet connection to add a Windows component that Clario use
 
 Your sessions, files and reports are private to your Windows account. To find them, open **Settings & updates** in Clario and choose **Open folder** next to **Local data folder**.
 
-- **Updating** keeps your data.
+- **Updating** keeps your data. Clario downloads new versions in the background and installs them with a quick restart.
 - **Uninstalling** keeps your data, unless you installed for **Only me** and choose to remove it.
 - **Sharing a PC?** Each Windows account has its own sessions.
 - **Coming from 0.1.0?** Your old sessions are not moved automatically. The [README](https://github.com/zekuuu/clario#getting-started) explains how to copy them.
@@ -49,4 +46,6 @@ Your sessions, files and reports are private to your Windows account. To find th
 ## Good to know
 
 - Clario runs on Windows only.
-- To get early versions like this one as updates, turn on **Include preview releases** in **Settings & updates**.
+- Found a problem? Tell us in [Issues](https://github.com/zekuuu/clario/issues).
+- To try early versions, turn on **Get early versions** in **Settings & updates**.
+- Updating from 0.1.1 or 0.1.2? Open **Settings & updates** and click **Check now**. This one update still opens the setup window. Later updates install by themselves.
