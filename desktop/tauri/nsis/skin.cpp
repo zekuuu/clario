@@ -18,6 +18,8 @@ constexpr COLORREF accentHover = RGB(100, 231, 204);
 constexpr COLORREF accentText = RGB(9, 40, 43);
 constexpr UINT_PTR subclassId = 0xC1A0;
 constexpr UINT_PTR themeTimer = 0xC1A1;
+constexpr UINT_PTR progressTimer = 0xC1A2;
+constexpr int statusLabelId = 1006;
 
 HBRUSH backgroundBrush;
 HBRUSH surfaceBrush;
@@ -26,6 +28,16 @@ HINSTANCE skinModule;
 HICON darkHeaderIcon;
 HICON darkSmallIcon;
 HWND wizard;
+
+// NSIS moves its bar once per instruction, so one large file holds it still and the rest then jumps.
+// It does report how much of the current file is written, so the bar follows that instead.
+struct Progress {
+    double target = 0;
+    double shown = 0;
+    bool measured = false;
+    bool removing = false;
+    int percent = -1;
+} progress;
 
 int Scale(HWND window, int value) {
     return MulDiv(value, GetDpiForWindow(window), 96);
@@ -193,19 +205,78 @@ LRESULT CALLBACK ButtonProc(HWND control, UINT message, WPARAM wparam, LPARAM lp
     return result;
 }
 
-void PaintProgress(HWND control, HDC dc) {
-    RECT rect{};
-    GetClientRect(control, &rect);
-    Fill(dc, rect, background);
-    Rounded(dc, rect, surface, border, Scale(control, 10));
+// Shares of the installed bytes: the app about 18%, notices about 4%, the bundled service the rest.
+void ReadStatus(const wchar_t* status) {
+    if (wcsncmp(status, L"Delete", 6) == 0 || wcsncmp(status, L"Remove", 6) == 0) progress.removing = true;
+    const wchar_t* dots = wcsstr(status, L"... ");
+    const double part = dots ? std::min(std::max(_wtoi(dots + 4), 0), 100) / 100.0 : 0;
+    if (wcsstr(status, L"clario-backend.exe")) {
+        progress.measured = true;
+        progress.target = std::max(progress.target, 0.22 + 0.76 * part);
+    } else if (wcsstr(status, L"clario.exe") && dots) {
+        progress.measured = true;
+        progress.target = std::max(progress.target, 0.18 * part);
+    }
+}
+
+LRESULT CALLBACK StatusProc(HWND control, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR id, DWORD_PTR) {
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(control, StatusProc, id);
+    if (message == WM_SETTEXT && lparam) {
+        const auto* status = reinterpret_cast<const wchar_t*>(lparam);
+        ReadStatus(status);
+        // File names mean little to most people. The full log stays under "Show details".
+        if (!wcsstr(status, L"Windows component")) {
+            wchar_t plain[64]{};
+            swprintf_s(plain, L"%s %d%%", progress.removing ? L"Removing\x2026" : L"Installing\x2026", std::max(progress.percent, 0));
+            return DefSubclassProc(control, message, wparam, reinterpret_cast<LPARAM>(plain));
+        }
+    }
+    return DefSubclassProc(control, message, wparam, lparam);
+}
+
+void AdvanceProgress(HWND control) {
     PBRANGE range{};
     SendMessageW(control, PBM_GETRANGE, TRUE, reinterpret_cast<LPARAM>(&range));
     const int position = static_cast<int>(SendMessageW(control, PBM_GETPOS, 0, 0));
-    if (range.iHigh > range.iLow && position > range.iLow) {
-        InflateRect(&rect, -1, -1);
-        rect.right = rect.left + MulDiv(rect.right - rect.left, std::min(position, range.iHigh) - range.iLow, range.iHigh - range.iLow);
-        if (rect.right > rect.left) Rounded(dc, rect, accent, accent, Scale(control, 8));
+    const double steps = range.iHigh > range.iLow ? double(position - range.iLow) / (range.iHigh - range.iLow) : 0;
+    if (steps >= 1) progress.target = 1;
+    else if (!progress.measured && progress.removing) progress.target = std::max(progress.target, steps);
+    const double gap = progress.target - progress.shown;
+    if (gap <= 0) return;
+    progress.shown = gap < 0.002 ? progress.target : progress.shown + gap * 0.15;
+    const int percent = static_cast<int>(progress.shown * 100);
+    if (percent != progress.percent) {
+        progress.percent = percent;
+        SetWindowTextW(GetDlgItem(GetParent(control), statusLabelId), L"");
     }
+    InvalidateRect(control, nullptr, FALSE);
+}
+
+void PaintProgress(HWND control, HDC dc) {
+    // Drawn four times larger and scaled down, which smooths the round ends and avoids flicker.
+    constexpr int zoom = 4;
+    RECT client{};
+    GetClientRect(control, &client);
+    const int width = client.right * zoom, height = client.bottom * zoom;
+    HDC memory = CreateCompatibleDC(dc);
+    HBITMAP bitmap = CreateCompatibleBitmap(dc, width, height);
+    HGDIOBJ previous = SelectObject(memory, bitmap);
+    RECT track{0, 0, width, height};
+    Fill(memory, track, background);
+    const int bar = std::min(height, Scale(control, 10) * zoom);
+    track.top = (height - bar) / 2;
+    track.bottom = track.top + bar;
+    Rounded(memory, track, border, border, bar);
+    if (progress.shown > 0) {
+        track.right = std::max(bar, static_cast<int>(width * progress.shown));
+        Rounded(memory, track, accent, accent, bar);
+    }
+    SetStretchBltMode(dc, HALFTONE);
+    SetBrushOrgEx(dc, 0, 0, nullptr);
+    StretchBlt(dc, 0, 0, client.right, client.bottom, memory, 0, 0, width, height, SRCCOPY);
+    SelectObject(memory, previous);
+    DeleteObject(bitmap);
+    DeleteDC(memory);
 }
 
 LRESULT CALLBACK ProgressProc(HWND control, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR id, DWORD_PTR) {
@@ -217,12 +288,15 @@ LRESULT CALLBACK ProgressProc(HWND control, UINT message, WPARAM wparam, LPARAM 
         return 0;
     }
     if (message == WM_ERASEBKGND) return 1;
-    if (message == WM_NCDESTROY) RemoveWindowSubclass(control, ProgressProc, id);
-    LRESULT result = DefSubclassProc(control, message, wparam, lparam);
-    if (message == PBM_SETPOS || message == PBM_DELTAPOS || message == PBM_STEPIT || message == PBM_SETRANGE || message == PBM_SETRANGE32) {
-        InvalidateRect(control, nullptr, FALSE);
+    if (message == WM_TIMER && wparam == progressTimer) {
+        AdvanceProgress(control);
+        return 0;
     }
-    return result;
+    if (message == WM_NCDESTROY) {
+        KillTimer(control, progressTimer);
+        RemoveWindowSubclass(control, ProgressProc, id);
+    }
+    return DefSubclassProc(control, message, wparam, lparam);
 }
 
 LRESULT CALLBACK DialogProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam, UINT_PTR id, DWORD_PTR);
@@ -287,7 +361,10 @@ BOOL CALLBACK ThemeControl(HWND control, LPARAM) {
         }
     } else if (wcscmp(name, PROGRESS_CLASSW) == 0) {
         if (!GetWindowSubclass(control, ProgressProc, subclassId, &previous)) {
+            progress = {};
             SetWindowSubclass(control, ProgressProc, subclassId, 0);
+            SetTimer(control, progressTimer, 16, nullptr);
+            if (HWND status = GetDlgItem(GetParent(control), statusLabelId)) SetWindowSubclass(status, StatusProc, subclassId, 0);
             InvalidateRect(control, nullptr, TRUE);
         }
     } else if (wcscmp(name, WC_LISTVIEWW) == 0 && !GetPropW(control, L"ClarioThemed")) {

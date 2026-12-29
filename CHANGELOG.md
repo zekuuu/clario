@@ -16,8 +16,15 @@ First stable release.
 
 ### Changed
 
+- Progress bars in the app and setup follow the real download and installation instead of stopping and jumping.
+- PDF reports show a readable date and time, and plain names for rule and field types.
+- **Check now** shows that it is working, and when Clario last checked.
 - Messages, buttons and help across the app, the PDF report and the setup use plain words.
 - "Discrepancies" are now called "issues".
+
+### Fixed
+
+- The suggested session name no longer mixes with a name you are already typing.
 
 ## [0.1.2] - 2026-12-26
 

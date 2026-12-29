@@ -50,3 +50,10 @@ def test_pdf_report_contains_builder_summary_and_details(tmp_path: Path) -> None
     )
     destination = PdfReportGenerator().generate(result, tmp_path / "report.pdf")
     assert destination.exists() and destination.read_bytes().startswith(b"%PDF")
+
+
+def test_report_shows_a_readable_time():
+    from app.reports.pdf_report_generator import readable_time
+
+    assert readable_time("2026-12-29T12:00:00+00:00").startswith("December ")
+    assert readable_time("not a date") == "not a date"

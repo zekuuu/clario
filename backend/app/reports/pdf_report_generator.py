@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 from functools import lru_cache
 from itertools import groupby
 from pathlib import Path
@@ -16,6 +17,13 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 from app.models.validation_models import RuleDiscrepancy, ValidationResult
 from app.reports.base_report_generator import BaseReportGenerator
 
+RULE_TYPES = {
+    "compare_values": "Compare two fields",
+    "formula_check": "Formula check",
+    "required_field_check": "Required field check",
+    "duplicate_check": "Duplicate check",
+}
+FIELD_TYPES = {"boolean": "Yes or no", "raw": "As written"}
 FONT_DIR = Path(__file__).resolve().parent / "fonts"
 FONT_NAMES = ("NotoSans", "NotoSansSC", "NotoEmoji")
 # Korean and Thai use fonts that ship with Windows instead of growing the installer.
@@ -135,6 +143,13 @@ def location_text(file_name: str | None, sheet_name: str | None, row_number: int
     return f"{file_name or '-'}\n{sheet_name or '-'}\nRow {row_number or '-'}"
 
 
+def readable_time(value: str) -> str:
+    try:
+        return datetime.fromisoformat(value).astimezone().strftime("%B %d, %Y, %I:%M %p")
+    except ValueError:
+        return value
+
+
 def discrepancy_field(item: RuleDiscrepancy) -> str:
     return item.right_field_name or item.left_field_name or "-"
 
@@ -174,9 +189,8 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
         story = [
             Paragraph("Validation Report", title),
             Spacer(1, 6 * mm),
-            Paragraph(f"<b>Project:</b> {pdf_markup(data.project_name)}", body),
-            Paragraph(f"<b>Generated:</b> {pdf_markup(data.created_at)}", body),
-            Paragraph(f"<b>Preset:</b> {pdf_markup(data.preset.replace('_', ' ').title())}", body),
+            Paragraph(f"<b>Session:</b> {pdf_markup(data.project_name)}", body),
+            Paragraph(f"<b>Checked on:</b> {pdf_markup(readable_time(data.created_at))}", body),
             Paragraph(f"<b>Uploaded files:</b> {pdf_markup(', '.join(data.file_names) or 'None')}", body),
             Spacer(1, 5 * mm),
         ]
@@ -216,7 +230,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
         story.extend([Spacer(1, 5 * mm), Paragraph("Comparison rules", section_title)])
         rule_rows = [["Rule", "Type", "Severity", "Issues"]]
         for rule in data.rule_summaries:
-            rule_rows.append([rule.rule_name, rule.rule_type.replace("_", " "), rule.severity.title(), rule.discrepancy_count])
+            rule_rows.append([rule.rule_name, RULE_TYPES.get(rule.rule_type, rule.rule_type), rule.severity.title(), rule.discrepancy_count])
         if len(rule_rows) == 1:
             rule_rows.append(["No rules", "-", "-", "0"])
         story.append(build_table(rule_rows, [105 * mm, 55 * mm, 28 * mm, 28 * mm], header, small))
@@ -228,7 +242,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
                 field_rows.append([
                     source.name,
                     field.custom_display_name or field.field_name,
-                    field.field_type,
+                    FIELD_TYPES.get(field.field_type, field.field_type.title()),
                     field.column_letter,
                     field.original_header_label or "",
                     "Yes" if field.required else "No",
