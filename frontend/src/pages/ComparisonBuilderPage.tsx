@@ -227,7 +227,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
     if (!left || !right) return;
     const next = buildCompareRulesForMatchingFields(left, right, sourcePreviews[left.id], sourcePreviews[right.id]);
     if (!next.length) {
-      setError("No matching field names or preview values were found across the first and last sources. Map matching fields before building suggested rules.");
+      setError("No matching fields were found between your sources. Add the same fields to each source first.");
       return;
     }
     setError("");
@@ -269,11 +269,11 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
       <PageHeader
         eyebrow="Step 3 of 5"
         title="Comparison builder"
-        description="Build flexible sources, rows, fields, and rules in a guided desktop workflow."
+        description="Choose what to compare, then set the rules for checking it."
         action={
           <button
             onClick={openCreateSource}
-            title="Add a new comparison source without committing it until you click Create source"
+            title="Add a file or sheet to compare"
             className={secondaryButtonClass}
           >
             <Plus className="size-4" /> Add source
@@ -292,10 +292,10 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                 <div>
                   <p className="text-sm font-semibold text-slate-950">Row setup review</p>
                   <p className="mt-1 text-sm leading-6 text-slate-500">
-                    Use the visual row setup screen to confirm header and first data rows across every source.
+                    Check the header row and first data row for every source.
                   </p>
                 </div>
-                <button type="button" onClick={onBackToRowSetup} className={secondaryButtonClass} title="Return to the visual row setup review">
+                <button type="button" onClick={onBackToRowSetup} className={secondaryButtonClass} title="Go back to row setup">
                   <Rows3 className="size-4" /> Review row setup
                 </button>
               </div>
@@ -315,16 +315,16 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                         <p className="mt-1 truncate text-sm text-slate-500">{source.file_name ?? "No file"} / {source.sheet_name || "No sheet"}</p>
                       </div>
                       <div className="flex gap-2">
-                        <button title="Edit source settings in a draft drawer before saving" aria-label={`Edit source ${source.name}`} onClick={() => openEditSource(source)} className={iconButtonClass}>
+                        <button title="Edit this source" aria-label={`Edit source ${source.name}`} onClick={() => openEditSource(source)} className={iconButtonClass}>
                           <Edit3 className="size-4" />
                         </button>
                         <button
-                          title="Delete this source from the comparison builder"
+                          title="Delete this source"
                           aria-label={`Delete source ${source.name}`}
                           onClick={() => {
                             const warning = dependentRules
-                              ? `Delete this source? ${countLabel(dependentRules, "rule")} reference it and may become incomplete.`
-                              : "Delete this source from the builder?";
+                              ? `Delete this source? ${countLabel(dependentRules, "rule")} use it and may stop working.`
+                              : "Delete this source?";
                             requestConfirm({
                               title: "Delete source?",
                               description: warning,
@@ -367,7 +367,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                         <h2 className="font-semibold">{source.name}</h2>
                         <p className="mt-1 text-sm text-slate-500">Preview rows before selecting data rows.</p>
                       </div>
-                      <button title="Preview rows for this source to enable row selection" onClick={() => refreshPreview(source)} className={secondaryButtonClass}>
+                      <button title="Load the rows so you can choose which to use" onClick={() => refreshPreview(source)} className={secondaryButtonClass}>
                         Preview rows
                       </button>
                     </div>
@@ -386,7 +386,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                       <button
                         type="button"
-                        title={busy === source.id ? "Preview reload is already running" : "Reload this source preview after changing row selections, source settings, or workbook data"}
+                        title={busy === source.id ? "The preview is already loading" : "Load the rows again after changing this source or its file"}
                         onClick={() => refreshPreview(source)}
                         disabled={Boolean(busy)}
                         aria-busy={busy === source.id}
@@ -397,7 +397,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                       </button>
                       <button
                         type="button"
-                        title={collapsedRowPreviews[source.id] ? "Expand this preview table" : "Collapse this preview table to reduce page clutter"}
+                        title={collapsedRowPreviews[source.id] ? "Show this table" : "Hide this table"}
                         aria-expanded={!collapsedRowPreviews[source.id]}
                         onClick={() => setCollapsedRowPreviews((current) => ({ ...current, [source.id]: !current[source.id] }))}
                         className={rowPreviewButtonClass}
@@ -442,14 +442,14 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="font-semibold">{source.name}</h2>
-                      <p className="mt-1 text-sm text-slate-500">{countLabel(source.fields.length, "mapped field")}</p>
+                      <p className="mt-1 text-sm text-slate-500">{countLabel(source.fields.length, "field")}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         data-suggest-fields-source-id={source.id}
                         disabled={!preview}
-                        title="Suggest field mappings from detected source headers"
+                        title="Suggest fields from the column names"
                         onClick={() => window.dispatchEvent(new CustomEvent("clario:suggest-fields", { detail: { sourceId: source.id } }))}
                         className={secondaryButtonClass}
                       >
@@ -457,7 +457,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                       </button>
                       <button
                         disabled={!preview}
-                        title="Add a field mapping in draft mode and only commit it when you click Create field"
+                        title="Add a field"
                         onClick={() => openCreateField(source)}
                         className={primaryButtonClass}
                       >
@@ -477,16 +477,16 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                               <p className="mt-1 text-xs text-slate-500">{fieldTypeLabels[field.field_type]} / column {field.column_letter}</p>
                             </div>
                             <div className="flex gap-2">
-                              <button title="Edit field settings in a draft drawer before saving" aria-label={`Edit field ${fieldLabel(field)}`} onClick={() => openEditField(source, field)} className={`${iconButtonClass} size-8`}>
+                              <button title="Edit this field" aria-label={`Edit field ${fieldLabel(field)}`} onClick={() => openEditField(source, field)} className={`${iconButtonClass} size-8`}>
                                 <Edit3 className="size-4" />
                               </button>
                               <button
-                                title="Remove this field mapping from the source"
+                                title="Remove this field"
                                 aria-label={`Remove field ${fieldLabel(field)}`}
                                 onClick={() => {
                                   const warning = dependentRules
-                                    ? `Remove this field? ${countLabel(dependentRules, "rule")} using this field may become incomplete.`
-                                    : "Remove this field mapping from the source?";
+                                    ? `Remove this field? ${countLabel(dependentRules, "rule")} use it and may stop working.`
+                                    : "Remove this field?";
                                   requestConfirm({
                                     title: "Remove field?",
                                     description: warning,
@@ -524,10 +524,10 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                 <p className="mt-1 text-sm text-slate-500">{countLabel(enabledRules.length, "enabled rule")}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button title="Build a starter set of comparison rules from the mapped source fields" onClick={buildSuggestedRules} className={secondaryButtonClass}>
+                <button title="Suggest rules from the fields you added" onClick={buildSuggestedRules} className={secondaryButtonClass}>
                   Build suggested rules
                 </button>
-                <button title="Add a rule in draft mode and only commit it when you click Create rule" onClick={openCreateRule} className={primaryButtonClass} disabled={!dataSources.some((source) => source.fields.length)}>
+                <button title="Add a rule" onClick={openCreateRule} className={primaryButtonClass} disabled={!dataSources.some((source) => source.fields.length)}>
                   <Plus className="size-4" /> Add rule
                 </button>
               </div>
@@ -567,7 +567,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                         ) : null}
                       </div>
                       <div className="flex shrink-0 gap-1">
-                        <button title="Edit rule settings in a draft drawer before saving" aria-label={`Edit rule ${rule.rule_name}`} onClick={() => openEditRule(rule)} className={iconButtonClass}>
+                        <button title="Edit this rule" aria-label={`Edit rule ${rule.rule_name}`} onClick={() => openEditRule(rule)} className={iconButtonClass}>
                           <Edit3 className="size-4" />
                         </button>
                         <button
@@ -591,7 +591,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                   </article>
                 );
               })}
-              {!rules.length ? <EmptyState icon={ListChecks} title="No rules yet" description="Add a rule or build suggested rules after fields are mapped." /> : null}
+              {!rules.length ? <EmptyState icon={ListChecks} title="No rules yet" description="Add fields first, then add a rule or use suggested rules." /> : null}
             </div>
           </section>
         ) : null}

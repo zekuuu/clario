@@ -41,11 +41,11 @@ FunctionEnd
 Function ClarioWelcome
   Call SkipIfPassive
   !insertmacro ClarioPage "Clario Setup" "Version ${VERSION}  |  Spreadsheet validation" "Set up your workspace"
-  ${NSD_CreateLabel} 12u 39u -12u 29u "Install or update Clario on this computer. Setup will check for an existing installation before you choose how to continue."
+  ${NSD_CreateLabel} 12u 39u -12u 29u "Install or update Clario on this computer. If Clario is already here, setup will offer to update it."
   Pop $0
   ${NSD_CreateLabel} 12u 78u -12u 15u "Your spreadsheets and sessions stay on this device."
   Pop $0
-  ${NSD_CreateLabel} 12u 98u -12u 20u "Choose installation scope, location and shortcuts on the following screens."
+  ${NSD_CreateLabel} 12u 98u -12u 20u "Next, choose who can use Clario, where to install it, and shortcuts."
   Pop $0
   !insertmacro ClarioShow
 FunctionEnd
@@ -57,7 +57,7 @@ Function ClarioScope
     Abort
   ${EndIf}
   Call ClarioPreserveScope
-  !insertmacro ClarioPage "Installation scope" "Choose who can launch Clario on this computer." "Who can use Clario?"
+  !insertmacro ClarioPage "Who can use Clario" "Choose who can open Clario on this computer." "Who can use Clario?"
   ${NSD_CreateLabel} 12u 37u -12u 20u "Each Windows account keeps its own private sessions and reports."
   Pop $0
   ${NSD_CreateRadioButton} 12u 65u -12u 15u "Only me"
@@ -135,7 +135,7 @@ Function ClarioStartMenuLeave
     StrCpy $4 $0 1 $3
     ${StrLoc} $5 '<>:"/|?*' $4 ">"
     ${If} $5 != ""
-      MessageBox MB_ICONEXCLAMATION "The Start menu folder name contains an invalid Windows character."
+      MessageBox MB_ICONEXCLAMATION "The folder name has a character that Windows does not allow."
       Abort
     ${EndIf}
     IntOp $3 $3 + 1
@@ -196,7 +196,7 @@ FunctionEnd
 
 Function un.ClarioConfirm
   Call un.SkipIfPassive
-  !insertmacro ClarioPage "Clario Uninstall" "Manage application and personal data" "Remove Clario?"
+  !insertmacro ClarioPage "Clario Uninstall" "Remove Clario from this computer" "Remove Clario?"
   ${NSD_CreateLabel} 12u 39u -12u 31u "The application and its shortcuts will be removed from this computer. Your saved sessions and reports are kept unless you choose to delete them."
   Pop $0
   ${NSD_CreateCheckbox} 12u 80u -12u 15u "Also remove my saved sessions and reports"
@@ -207,10 +207,10 @@ Function un.ClarioConfirm
   ${If} $MultiUser.InstallMode == "AllUsers"
     ${NSD_Uncheck} $DeleteAppDataCheckbox
     EnableWindow $DeleteAppDataCheckbox 0
-    ${NSD_CreateLabel} 12u 101u -12u 18u "Machine-wide removal keeps personal data for each Windows account."
+    ${NSD_CreateLabel} 12u 101u -12u 18u "Everyone's saved sessions and reports are kept."
     Pop $0
   ${Else}
-    ${NSD_CreateLabel} 12u 101u -12u 18u "Selecting this option permanently removes your marked local data folder."
+    ${NSD_CreateLabel} 12u 101u -12u 18u "If you tick this, your sessions and reports are deleted for good."
     Pop $0
   ${EndIf}
   GetDlgItem $0 $HWNDPARENT 1
@@ -225,7 +225,7 @@ FunctionEnd
 Function un.ClarioFinish
   Call un.SkipIfPassive
   !insertmacro ClarioPage "Clario Uninstall" "Removal complete" "Clario has been removed"
-  ${NSD_CreateLabel} 12u 39u -12u 27u "The application and its shortcuts have been removed. Personal data follows the choice you made before uninstalling."
+  ${NSD_CreateLabel} 12u 39u -12u 27u "The application and its shortcuts have been removed. Your sessions and reports were kept or removed as you chose."
   Pop $0
   ${If} ${RebootFlag}
     ${NSD_CreateCheckbox} 12u 80u -12u 15u "Restart Windows now to complete removal"

@@ -23,7 +23,7 @@ def _safe_name(name: str) -> str:
 
 def _metadata_path(file_id: str) -> Path:
     if not _SAFE_FILE_ID_PATTERN.fullmatch(file_id) or len(file_id) > 80:
-        raise AppError("Invalid working file identifier.", "FILE_NOT_FOUND", 404)
+        raise AppError("This file could not be found. Add it again.", "FILE_NOT_FOUND", 404)
     return get_settings().upload_directory / f"{file_id}.metadata.json"
 
 
@@ -114,7 +114,7 @@ def get_file(file_id: str) -> tuple[str, Path, int]:
         cached = None
     result = cached or _read_file_metadata(file_id) or _recover_file_from_disk(file_id)
     if not result:
-        raise AppError("The working file is unavailable. Upload it again.", "FILE_NOT_FOUND", 404)
+        raise AppError("This file could not be found. Add it again.", "FILE_NOT_FOUND", 404)
     return result
 
 
@@ -131,7 +131,7 @@ def restore_persisted_file(file_id: str, original_name: str, path: str, size: in
     _metadata_path(file_id)
     resolved = from_stored_path(path).resolve()
     if not resolved.is_relative_to(get_settings().data_directory.resolve()):
-        raise AppError("The saved file is outside Clario's data directory.", "FILE_NOT_FOUND", 404)
+        raise AppError("This file could not be found. Add it again.", "FILE_NOT_FOUND", 404)
     restored = (original_name, resolved, size)
     _files[file_id] = restored
     return restored

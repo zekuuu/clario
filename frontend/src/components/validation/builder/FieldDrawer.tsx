@@ -27,13 +27,13 @@ export function FieldDrawer({
   if (!editor || !source || !draft) return null;
   const preview = editor.preview;
   const errors = validateField(draft, preview);
-  const footerMessage = errors[0] ?? (dirty ? "Save changes to update the field mapping used by rules and reports." : undefined);
+  const footerMessage = errors[0] ?? (dirty ? "Save changes to use this field in your rules and reports." : undefined);
 
   const handleCancel = () => {
     if (dirty) {
       requestConfirm({
         title: "Discard unsaved field changes?",
-        description: "Your current field draft will be closed and the last saved mapping will remain unchanged.",
+        description: "Your changes to this field will be lost. The last saved version is kept.",
         confirmLabel: "Discard changes",
         tone: "danger",
         onConfirm: () => {
@@ -49,8 +49,8 @@ export function FieldDrawer({
 
   const handleDiscard = () => {
     requestConfirm({
-      title: "Discard field draft changes?",
-      description: "This will throw away the current field edits and restore the last saved mapping.",
+      title: "Discard field changes?",
+      description: "Your changes to this field will be lost and the last saved version will come back.",
       confirmLabel: "Discard changes",
       tone: "danger",
       onConfirm: () => {
@@ -63,7 +63,7 @@ export function FieldDrawer({
   return (
     <BuilderDrawer
       title={editor.mode === "create" ? "Create field" : "Edit field"}
-      description="Map one spreadsheet column to a named value used in validation rules and reports."
+      description="Choose a spreadsheet column and give it a name to use in rules and reports."
       icon={SlidersHorizontal}
       open={open}
       dirty={dirty}
@@ -75,7 +75,7 @@ export function FieldDrawer({
       warningMessage={footerMessage}
     >
       <div className="space-y-5">
-        <EditorSection title="Field details" description="Define the business label and comparison behavior for this value.">
+        <EditorSection title="Field details" description="Name this field and choose how it is compared.">
           <TextInput
             label="Field name"
             help="The name used in rules and reports, such as Quantity, Unit Cost, or Brand."
@@ -85,7 +85,7 @@ export function FieldDrawer({
           />
           <SelectInput
             label="Field type"
-            help="Controls how values are normalized and compared."
+            help="The kind of value in this column, so Clario knows how to compare it."
             value={draft.field_type}
             options={(Object.keys(fieldTypeLabels) as FieldType[]).map((value) => ({ value, label: fieldTypeLabels[value] }))}
             onChange={(value) => setDraft({ ...draft, field_type: value as FieldType })}
@@ -94,14 +94,14 @@ export function FieldDrawer({
             checked={draft.required}
             onChange={(checked) => setDraft({ ...draft, required: checked })}
             label="Required field"
-            help="Flags selected rows where this field is blank."
+            help="Reports an issue when this field is blank."
           />
         </EditorSection>
 
-        <EditorSection title="Column mapping" description="Choose the source column by letter so mapping stays stable even if headers are unclear or duplicated.">
+        <EditorSection title="Spreadsheet column" description="Choose the column by its letter. This works even when headers are unclear or repeated.">
           <div>
             <div className="mb-1.5">
-              <FieldLabel help="The spreadsheet column where this value comes from. Column letters are used so mapping still works with unclear or duplicate headers.">
+              <FieldLabel help="The spreadsheet column where this value comes from. Column letters are used, so this works even when headers are unclear or repeated.">
                 Column
               </FieldLabel>
             </div>
@@ -116,7 +116,7 @@ export function FieldDrawer({
           </div>
         </EditorSection>
 
-        <EditorSection title="Normalization" description="Choose how text values should be cleaned before comparison.">
+        <EditorSection title="Text clean-up" description="Choose small text differences to ignore when comparing.">
           <div className="space-y-3">
             <CheckboxCard
               checked={draft.normalization.case_insensitive}
@@ -127,13 +127,13 @@ export function FieldDrawer({
             <CheckboxCard
               checked={draft.normalization.trim_whitespace}
               onChange={(checked) => setDraft({ ...draft, normalization: { ...draft.normalization, trim_whitespace: checked } })}
-              label="Trim spaces"
+              label="Ignore spaces at the start and end"
               help="Remove extra spaces at the start and end."
             />
             <CheckboxCard
               checked={draft.normalization.collapse_whitespace}
               onChange={(checked) => setDraft({ ...draft, normalization: { ...draft.normalization, collapse_whitespace: checked } })}
-              label="Collapse spaces"
+              label="Ignore extra spaces between words"
               help="Treat repeated spaces and line breaks as one space."
             />
           </div>

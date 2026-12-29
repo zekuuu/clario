@@ -87,7 +87,7 @@ def test_file_id_validation_precedes_metadata(monkeypatch):
     def unexpected(*args):
         pytest.fail("invalid file identifier reached metadata lookup")
     monkeypatch.setattr(file_service, "_read_file_metadata", unexpected)
-    with pytest.raises(Exception, match="Invalid working file identifier"):
+    with pytest.raises(Exception, match="This file could not be found"):
         file_service.get_file("../invalid")
 
 

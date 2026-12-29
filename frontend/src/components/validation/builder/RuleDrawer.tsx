@@ -30,13 +30,13 @@ export function RuleDrawer({
   const rightFields = draft.right_data_source_id ? fieldsBySource[draft.right_data_source_id] ?? [] : [];
   const formulaFields = leftFields;
   const errors = validateRule(draft);
-  const footerMessage = errors[0] ?? (dirty ? "Save changes to update the validation logic used during runs and PDF export." : undefined);
+  const footerMessage = errors[0] ?? (dirty ? "Save changes to use this rule in validation and PDF reports." : undefined);
 
   const handleCancel = () => {
     if (dirty) {
       requestConfirm({
         title: "Discard unsaved rule changes?",
-        description: "Your current rule draft will be closed and the last saved rule will remain unchanged.",
+        description: "Your changes to this rule will be lost. The last saved version is kept.",
         confirmLabel: "Discard changes",
         tone: "danger",
         onConfirm: () => {
@@ -52,8 +52,8 @@ export function RuleDrawer({
 
   const handleDiscard = () => {
     requestConfirm({
-      title: "Discard rule draft changes?",
-      description: "This will throw away the current rule edits and restore the last saved version.",
+      title: "Discard rule changes?",
+      description: "Your changes to this rule will be lost and the last saved version will come back.",
       confirmLabel: "Discard changes",
       tone: "danger",
       onConfirm: () => {
@@ -82,7 +82,7 @@ export function RuleDrawer({
       warningMessage={footerMessage}
     >
       <div className="space-y-5">
-        <EditorSection title="Rule identity" description="Name the check and decide how prominently it should surface in results.">
+        <EditorSection title="Rule name and severity" description="Name this check and choose how important it is.">
           <TextInput
             label="Rule name"
             help="A readable name for this check in the results and PDF report."
@@ -107,21 +107,21 @@ export function RuleDrawer({
           </div>
         </EditorSection>
 
-        <EditorSection title="What to check" description="Choose the kind of validation the rule should perform.">
+        <EditorSection title="What to check" description="Choose what this rule checks for.">
           <SelectInput
             label="Rule type"
-            help="Choose the kind of validation to perform."
+            help="Choose what this rule checks for."
             value={draft.rule_type}
             options={(Object.keys(ruleTypeLabels) as RuleType[]).map((value) => ({ value, label: ruleTypeLabels[value] }))}
             onChange={(value) => setDraft({ ...draft, rule_type: value as RuleType })}
           />
         </EditorSection>
 
-        <EditorSection title="Expected value" description="Choose the trusted source field or formula base.">
+        <EditorSection title="Expected value" description="Choose the value you trust to be correct.">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SelectInput
               label="Source"
-              help="The trusted value or formula source."
+              help="The value you trust to be correct."
               value={draft.left_data_source_id ?? ""}
               options={sources.map((source) => ({ value: source.id, label: source.name }))}
               onChange={(value) => {
@@ -145,7 +145,7 @@ export function RuleDrawer({
             />
             <SelectInput
               label="Field"
-              help="The trusted value or formula source."
+              help="The value you trust to be correct."
               value={draft.left_field_id ?? ""}
               options={leftFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
               onChange={(value) => setDraft({ ...draft, left_field_id: value })}
@@ -184,11 +184,11 @@ export function RuleDrawer({
         ) : null}
 
         {draft.rule_type === "formula_check" ? (
-          <EditorSection title="Formula setup" description="Choose the two input fields, operator, and result field for the formula check.">
+          <EditorSection title="Formula setup" description="Choose the two values, how to combine them, and the field with the result to check.">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <SelectInput
                 label="First value"
-                help="The trusted value or formula source."
+                help="The value you trust to be correct."
                 value={draft.formula_settings?.operand_field_ids[0] ?? ""}
                 options={formulaFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
                 onChange={(value) => updateFormula({
@@ -198,8 +198,8 @@ export function RuleDrawer({
                 })}
               />
               <SelectInput
-                label="Operator"
-                help="Choose the formula operator used to derive the expected result."
+                label="Calculation"
+                help="Choose whether to add, subtract, multiply, or divide."
                 value={draft.formula_settings?.operator ?? "multiply"}
                 options={(Object.keys(formulaOperatorLabels) as FormulaSettings["operator"][]).map((value) => ({ value, label: formulaOperatorLabels[value] }))}
                 onChange={(value) => updateFormula({
@@ -210,7 +210,7 @@ export function RuleDrawer({
               />
               <SelectInput
                 label="Second value"
-                help="The trusted value or formula source."
+                help="The value you trust to be correct."
                 value={draft.formula_settings?.operand_field_ids[1] ?? ""}
                 options={formulaFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
                 onChange={(value) => updateFormula({
@@ -234,18 +234,18 @@ export function RuleDrawer({
           </EditorSection>
         ) : null}
 
-        <EditorSection title="Matching and strictness" description="Control how rows are paired and how exact values must be before the rule reports an issue.">
+        <EditorSection title="How to compare" description="Choose how rows are paired and how closely values must match.">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SelectInput
               label="Match rows by"
-              help="Controls how rows from different sources are paired before comparison."
+              help="How Clario decides which rows belong together."
               value={draft.match_strategy}
               options={(Object.keys(matchLabels) as MatchStrategy[]).filter((value) => value !== "manual_placeholder").map((value) => ({ value, label: matchLabels[value] }))}
               onChange={(value) => setDraft({ ...draft, match_strategy: value as MatchStrategy })}
             />
             <SelectInput
-              label="Comparison strictness"
-              help="Controls how exact the values must be."
+              label="How closely values must match"
+              help="How closely the two values must match."
               value={draft.strictness}
               options={(Object.keys(strictnessLabels) as RuleStrictness[]).map((value) => ({ value, label: strictnessLabels[value] }))}
               onChange={(value) => setDraft({ ...draft, strictness: value as RuleStrictness })}
@@ -254,15 +254,15 @@ export function RuleDrawer({
           {draft.rule_type === "compare_values" && draft.match_strategy !== "by_row_order" ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <SelectInput
-                label="Expected match key"
-                help="Field that identifies the same row in the expected source, such as SKU or item number."
+                label="Expected matching field"
+                help="The field that identifies the same item in the expected source, such as an item number."
                 value={draft.left_match_field_ids[0] ?? ""}
                 options={leftFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
                 onChange={(value) => setDraft({ ...draft, left_match_field_ids: value ? [value] : [] })}
               />
               <SelectInput
-                label="Actual match key"
-                help="Field that identifies the same row in the actual source."
+                label="Actual matching field"
+                help="The field that identifies the same item in the actual source."
                 value={draft.right_match_field_ids[0] ?? ""}
                 options={rightFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
                 onChange={(value) => setDraft({ ...draft, right_match_field_ids: value ? [value] : [] })}
@@ -272,10 +272,10 @@ export function RuleDrawer({
           {draft.strictness === "numeric_tolerance" || draft.strictness === "currency_tolerance" ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {draft.strictness === "numeric_tolerance" ? (
-                <TextInput label="Numeric tolerance" help="Allowed numeric difference before this rule reports a mismatch." value={draft.numeric_tolerance ?? ""} onChange={(value) => setDraft({ ...draft, numeric_tolerance: value || null })} />
+                <TextInput label="Allow a small number difference" help="How far apart two numbers can be before this rule reports an issue." value={draft.numeric_tolerance ?? ""} onChange={(value) => setDraft({ ...draft, numeric_tolerance: value || null })} />
               ) : null}
               {draft.strictness === "currency_tolerance" ? (
-                <TextInput label="Currency tolerance" help="Allowed currency difference before this rule reports a mismatch." value={draft.currency_tolerance ?? ""} onChange={(value) => setDraft({ ...draft, currency_tolerance: value || null })} />
+                <TextInput label="Allow a small amount difference" help="How far apart two amounts can be before this rule reports an issue." value={draft.currency_tolerance ?? ""} onChange={(value) => setDraft({ ...draft, currency_tolerance: value || null })} />
               ) : null}
             </div>
           ) : null}

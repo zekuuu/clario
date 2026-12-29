@@ -123,15 +123,15 @@ Function PageReinstall
 
   ; Reinstalling the same version
   ${If} $VersionCompareResult = 0
-    StrCpy $ReinstallMessage "Clario ${VERSION} is already installed. Repair the existing installation, or remove Clario."
-    StrCpy $ReinstallFirstOptionText "Repair or reinstall Clario in place"
+    StrCpy $ReinstallMessage "Clario ${VERSION} is already installed. You can repair it or remove it."
+    StrCpy $ReinstallFirstOptionText "Repair Clario"
     StrCpy $ReinstallSecondOptionText "Uninstall Clario"
     !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(chooseMaintenanceOption)"
   ; Upgrading
   ${ElseIf} $VersionCompareResult = 1
     StrCpy $ReinstallMessage "Clario $ExistingVersion is installed. Update to ${VERSION} while keeping your sessions, folder and shortcuts."
-    StrCpy $ReinstallFirstOptionText "Update Clario in place (recommended)"
-    StrCpy $ReinstallSecondOptionText "Uninstall existing Clario, then install again"
+    StrCpy $ReinstallFirstOptionText "Update Clario (recommended)"
+    StrCpy $ReinstallSecondOptionText "Remove Clario first, then install it again"
     !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$ChooseHowToInstallText"
   ; Downgrading
   ${ElseIf} $VersionCompareResult = -1
@@ -241,7 +241,7 @@ Function PageLeaveReinstall
   clario_in_place:
     Call GetPreviousInstallLocation
     ${If} $PreviousInstallDir == ""
-      MessageBox MB_ICONSTOP "The existing installation folder could not be located. Choose a clean reinstall instead."
+      MessageBox MB_ICONSTOP "Setup could not find where Clario is installed. Choose to remove it and install again."
       Abort
     ${EndIf}
     StrCpy $INSTDIR $PreviousInstallDir

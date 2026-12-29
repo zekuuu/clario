@@ -9,8 +9,8 @@ const secondaryButton = `${buttonBase} border border-slate-300 bg-panel text-sla
 const primaryButton = `${buttonBase} bg-brand text-white hover:bg-brand-hover focus-visible:outline-emerald-600`;
 
 const doneMessages: Record<LegacyDataAction, string> = {
-  move: "Earlier sessions moved into this installation.",
-  copy: "Earlier sessions copied. The old folder was kept as a backup.",
+  move: "Your earlier sessions were moved here.",
+  copy: "Your earlier sessions were copied. The old folder was kept as a backup.",
   skip: "Starting fresh. Your earlier data was left untouched.",
 };
 
@@ -45,7 +45,7 @@ export function LegacyDataPrompt() {
       window.dispatchEvent(new CustomEvent("sessions:updated"));
       showToast(doneMessages[action], "success");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The earlier data could not be imported.");
+      setError(cause instanceof Error ? cause.message : "Your earlier sessions could not be brought over.");
     } finally {
       setBusyAction(null);
     }
@@ -59,8 +59,8 @@ export function LegacyDataPrompt() {
     <ModalDialog labelledBy="legacy-data-title" onClose={() => (busy ? undefined : setSessionCount(null))} layerClassName="z-[125]" className="w-full max-w-lg rounded-3xl border border-slate-200 bg-panel p-6 shadow-2xl">
       <h2 id="legacy-data-title" className="text-lg font-semibold text-slate-950">Bring over your earlier sessions?</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        Found {label} from an earlier version of Clario, saved in the old <code className="rounded bg-slate-100 px-1">.clario</code> folder in your user profile.
-        Clario now keeps its data in your private local app data folder.
+        Found {label} from an earlier version of Clario, saved in an old folder on this PC.
+        Clario now keeps your sessions in a new private folder.
       </p>
       <ul className="mt-3 space-y-1.5 text-sm leading-6 text-slate-600">
         <li><strong className="text-slate-900">Move here:</strong> bring everything over and remove the old folder.</li>

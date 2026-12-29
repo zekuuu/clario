@@ -84,7 +84,7 @@ export function ColumnPicker({ columns, value, onChange, preview: ownPreview, ar
               ))}
             </div>
           ) : (
-            <p className="mt-2 text-xs text-slate-500">No non-blank sample values found in the current preview.</p>
+            <p className="mt-2 text-xs text-slate-500">No values found in this column.</p>
           )}
         </div>
       ) : null}

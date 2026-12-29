@@ -57,7 +57,7 @@ async def report_capabilities() -> dict[str, str]:
 async def latest_pdf_report(session_id: str) -> ReportInfoResponse:
     info = ReportRepository().latest_info_for_session(session_id)
     if info is None:
-        raise HTTPException(status_code=404, detail="Generated report was not found. Export the report again.")
+        raise HTTPException(status_code=404, detail="The report could not be found. Export it again.")
     return ReportInfoResponse(filename=Path(info["path"]).name, created_at=info["created_at"])
 
 
@@ -75,11 +75,11 @@ async def open_pdf_external(session_id: str, request: OpenReportRequest | None =
     requested = request.filename if request and request.filename else None
     path = repository.find_for_session(session_id, requested) if requested else repository.latest_for_session(session_id)
     if path is None:
-        raise HTTPException(status_code=404, detail="Generated report was not found. Export the report again.")
+        raise HTTPException(status_code=404, detail="The report could not be found. Export it again.")
     try:
         open_with_default_app(path)
     except OSError as exc:
-        raise HTTPException(status_code=500, detail="The report was created, but the operating system could not open it automatically.") from exc
+        raise HTTPException(status_code=500, detail="The report was created, but Windows could not open it. Open it from the report folder.") from exc
     return {"status": "opened", "filename": path.name}
 
 
@@ -89,7 +89,7 @@ async def open_report_folder(session_id: str, request: OpenReportRequest | None 
     requested = request.filename if request and request.filename else None
     path = repository.find_for_session(session_id, requested) if requested else repository.latest_for_session(session_id)
     if path is None:
-        raise HTTPException(status_code=404, detail="Generated report was not found. Export the report again.")
+        raise HTTPException(status_code=404, detail="The report could not be found. Export it again.")
     try:
         open_with_default_app(path.parent)
     except OSError as exc:
@@ -101,7 +101,7 @@ async def open_report_folder(session_id: str, request: OpenReportRequest | None 
 async def open_pdf(session_id: str, download: bool = Query(default=False)) -> FileResponse:
     path = ReportRepository().latest_for_session(session_id)
     if path is None:
-        raise HTTPException(status_code=404, detail="Generated report was not found. Export the report again.")
+        raise HTTPException(status_code=404, detail="The report could not be found. Export it again.")
     return FileResponse(
         path,
         media_type="application/pdf",

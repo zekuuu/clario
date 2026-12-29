@@ -155,7 +155,7 @@ function rowStatus(row: PreviewRow, headers: string[], headerRowNumber?: number)
   if (row.selected) return { label: "Included", className: "bg-emerald-50 text-emerald-700" };
   if (row.ignored) return { label: "Excluded", className: "bg-slate-100 text-slate-600" };
   if (!text) return { label: "Blank", className: "bg-zinc-100 text-zinc-600" };
-  if (looksLikeHeaderRow(meaningfulValues(row), headers)) return { label: "Header-like", className: "bg-amber-50 text-amber-700" };
+  if (looksLikeHeaderRow(meaningfulValues(row), headers)) return { label: "Looks like a header", className: "bg-amber-50 text-amber-700" };
   return { label: "Not included", className: "bg-slate-50 text-slate-500" };
 }
 
@@ -413,7 +413,7 @@ export function RowSelectionTable({ headers, rows, lockedRowNumbers = [], header
           <div className="relative">
             <button
               type="button"
-              title="Open row range, invert, cleanup, and include/exclude actions"
+              title="More ways to include or exclude rows"
               aria-label="Open more row actions"
               aria-haspopup="menu"
               aria-expanded={moreActionsOpen}
@@ -429,16 +429,16 @@ export function RowSelectionTable({ headers, rows, lockedRowNumbers = [], header
                 className="absolute right-0 top-full z-30 mt-2 w-80 rounded-2xl border border-slate-200 bg-panel p-2 shadow-xl shadow-slate-200/70"
               >
                 <p className={menuSectionClass}>Quick actions</p>
-                <button type="button" onClick={() => runMoreAction(() => onSelectRows(selectableRows.filter((row) => !row.selected).map((row) => row.row_number)))} className={menuItemClass} title="Invert which preview rows are included">
-                  <RotateCcw className="size-3.5" /> Invert selection
+                <button type="button" onClick={() => runMoreAction(() => onSelectRows(selectableRows.filter((row) => !row.selected).map((row) => row.row_number)))} className={menuItemClass} title="Swap included and excluded rows">
+                  <RotateCcw className="size-3.5" /> Swap selection
                 </button>
-                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(selectedRows))} disabled={!selectedRows.length} className={menuItemClass} title="Move the currently selected rows to excluded rows so validation skips them">
+                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(selectedRows))} disabled={!selectedRows.length} className={menuItemClass} title="Skip the selected rows during validation">
                   <Ban className="size-3.5" /> Exclude selected
                 </button>
-                <button type="button" onClick={() => runMoreAction(() => onMarkDataRows(selectedRows))} disabled={!selectedRows.length} className={menuItemClass} title="Move selected rows back into included data rows">
+                <button type="button" onClick={() => runMoreAction(() => onMarkDataRows(selectedRows))} disabled={!selectedRows.length} className={menuItemClass} title="Use the selected rows in validation">
                   <CheckSquare className="size-3.5" /> Include selected
                 </button>
-                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(selectedRowWarnings.map((warning) => warning.rowNumber)))} disabled={!selectedRowWarnings.length} className={menuItemClass} title="Exclude selected rows that look blank, header-like, summary-like, or non-data">
+                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(selectedRowWarnings.map((warning) => warning.rowNumber)))} disabled={!selectedRowWarnings.length} className={menuItemClass} title="Skip selected rows that look blank, or like headers or totals">
                   <AlertTriangle className="size-3.5" /> Exclude review rows
                 </button>
                 <div className="my-1 h-px bg-slate-100" />
@@ -489,16 +489,16 @@ export function RowSelectionTable({ headers, rows, lockedRowNumbers = [], header
                 </form>
                 <div className="my-1 h-px bg-slate-100" />
                 <p className={menuSectionClass}>Clean rows</p>
-                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(blankRows))} disabled={!blankRows.length} className={menuItemClass} title="Exclude blank preview rows so they are skipped during validation">
+                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(blankRows))} disabled={!blankRows.length} className={menuItemClass} title="Skip blank rows during validation">
                   Exclude blank rows
                 </button>
-                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(rowsMatchingSummaryTerm(selectableRows, "total")))} className={menuItemClass} title="Exclude rows where total appears like a summary label, not just inside notes">
-                  Exclude total summary rows
+                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(rowsMatchingSummaryTerm(selectableRows, "total")))} className={menuItemClass} title="Skip rows that look like totals">
+                  Exclude total rows
                 </button>
-                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(rowsMatchingSummaryTerm(selectableRows, "subtotal")))} className={menuItemClass} title="Exclude rows where subtotal appears like a summary label">
+                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(rowsMatchingSummaryTerm(selectableRows, "subtotal")))} className={menuItemClass} title="Skip rows that look like subtotals">
                   Exclude subtotal rows
                 </button>
-                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(rowsMatchingSummaryTerm(selectableRows, "grand total")))} className={menuItemClass} title="Exclude rows where grand total appears like a summary label">
+                <button type="button" onClick={() => runMoreAction(() => onIgnoreRows(rowsMatchingSummaryTerm(selectableRows, "grand total")))} className={menuItemClass} title="Skip rows that look like grand totals">
                   Exclude grand total rows
                 </button>
               </div>
@@ -553,7 +553,7 @@ export function RowSelectionTable({ headers, rows, lockedRowNumbers = [], header
                     else rowRefs.current.delete(row.row_number);
                   }}
                   // The row checkbox is the accessible control; a role="button" row would nest interactive content.
-                  title={isHeaderRow ? "This row is the header row and is not selectable." : locked ? "This row is excluded by the first data row setting." : needsReview ? "This selected row may not be real data. Review it, or continue if it is correct." : "Click to toggle this row"}
+                  title={isHeaderRow ? "This row is the header row and is not selectable." : locked ? "This row is excluded by the first data row setting." : needsReview ? "This selected row may not be real data. Review it, or continue if it is correct." : "Click to include or exclude this row"}
                   onMouseDown={(event) => handleRowMouseDown(event, row)}
                   onKeyDown={(event) => handleRowKeyDown(event, row.row_number)}
                   className={`group border-t border-slate-100 align-middle select-none transition focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 ${locked ? "cursor-not-allowed" : "cursor-pointer hover:bg-slate-100"} ${needsReview ? "bg-amber-50/70" : isHeaderRow ? "bg-sky-50/80" : row.selected ? "bg-emerald-50/35" : ""} ${locked && !isHeaderRow ? "opacity-90" : ""} ${row.ignored && !row.selected && !locked ? "opacity-90" : ""}`}

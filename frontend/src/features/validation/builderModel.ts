@@ -43,15 +43,15 @@ export const matchLabels: Record<MatchStrategy, string> = {
   by_item_number_field: "By item number field",
   by_exact_text_field: "By exact text field",
   by_multiple_fields: "By multiple fields",
-  manual_placeholder: "Manual placeholder",
+  manual_placeholder: "By hand",
 };
 
 export const strictnessLabels: Record<RuleStrictness, string> = {
   exact: "Exact",
-  normalized_exact: "Exact text, ignore case",
+  normalized_exact: "Same text, ignore capital letters",
   similar_text: "Similar text (ignore spacing and punctuation)",
-  numeric_tolerance: "Numeric tolerance",
-  currency_tolerance: "Currency tolerance",
+  numeric_tolerance: "Allow a small number difference",
+  currency_tolerance: "Allow a small amount difference",
 };
 
 export const fieldTypeLabels: Record<FieldType, string> = {
@@ -59,8 +59,8 @@ export const fieldTypeLabels: Record<FieldType, string> = {
   number: "Number",
   currency: "Currency",
   date: "Date",
-  boolean: "Boolean",
-  raw: "Raw value",
+  boolean: "Yes or no",
+  raw: "As written",
 };
 
 export const severityLabels: Record<Severity, string> = {
@@ -244,17 +244,17 @@ export function validateRule(rule: ComparisonRule) {
   if (rule.rule_type === "formula_check") {
     const formula = rule.formula_settings;
     if (!(rule.left_data_source_id && formula?.operand_field_ids?.[0] && formula?.operand_field_ids?.[1] && formula.result_field_id && formula.operator)) {
-      errors.push("Formula rules need a source, two operand fields, an operator, and a result field.");
+      errors.push("Formula rules need a source, two values, a calculation, and a result field.");
     }
   }
   if ((rule.rule_type === "required_field_check" || rule.rule_type === "duplicate_check") && !(rule.left_data_source_id && rule.left_field_id)) {
     errors.push("Choose the source and field to check.");
   }
   if (rule.rule_type === "compare_values" && rule.match_strategy !== "by_row_order" && !(rule.left_match_field_ids.length && rule.right_match_field_ids.length)) {
-    errors.push("Choose the match key fields used to pair rows.");
+    errors.push("Choose the fields used to pair rows.");
   }
-  if (rule.strictness === "numeric_tolerance" && !rule.numeric_tolerance) errors.push("Numeric tolerance is required for numeric tolerance checks.");
-  if (rule.strictness === "currency_tolerance" && !rule.currency_tolerance) errors.push("Currency tolerance is required for currency tolerance checks.");
+  if (rule.strictness === "numeric_tolerance" && !rule.numeric_tolerance) errors.push("Enter how far apart the numbers can be.");
+  if (rule.strictness === "currency_tolerance" && !rule.currency_tolerance) errors.push("Enter how far apart the amounts can be.");
   return errors;
 }
 

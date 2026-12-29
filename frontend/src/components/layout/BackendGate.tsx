@@ -26,7 +26,7 @@ export function BackendGate({ children }: { children: ReactNode }) {
         } catch (cause) {
           if (Date.now() - started > START_TIMEOUT_MS) {
             if (!cancelled) {
-              setFailure(cause instanceof Error ? cause.message : "The local service did not respond.");
+              setFailure(cause instanceof Error ? cause.message : "Clario did not respond.");
               setState("failed");
             }
             return;
@@ -58,10 +58,10 @@ export function BackendGate({ children }: { children: ReactNode }) {
           <>
             <h1 className="mt-6 flex items-center gap-2 text-base font-semibold text-slate-900">
               <AlertTriangle aria-hidden="true" className="size-4 text-red-600" />
-              Clario's local service didn't start
+              Clario couldn't start
             </h1>
             <p className="mt-2 text-sm leading-6 text-slate-500">
-              Try again. If it keeps failing, restart Clario and check <code>data\logs\backend.log</code> in your local Clario data folder.
+              Try again. If this keeps happening, close Clario and open it again, or restart your PC.
             </p>
             {failure && <p className="mt-3 text-sm text-red-700" role="alert">{failure}</p>}
             <Button

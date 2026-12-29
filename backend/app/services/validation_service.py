@@ -27,16 +27,16 @@ _MATCH_STRATEGY_LABELS = {
     "by_row_order": "row order",
     "by_item_number_field": "item number",
     "by_exact_text_field": "exact text",
-    "by_multiple_fields": "multiple match fields",
-    "manual_placeholder": "manual placeholder",
+    "by_multiple_fields": "several matching fields",
+    "manual_placeholder": "manual pairing",
 }
 
 _STRICTNESS_LABELS = {
     "exact": "exact matching",
-    "normalized_exact": "exact text matching while ignoring case and extra spacing",
-    "similar_text": "text matching that ignores case, spacing, and punctuation",
-    "numeric_tolerance": "numeric tolerance matching",
-    "currency_tolerance": "currency tolerance matching",
+    "normalized_exact": "text matching that ignores capital letters and extra spaces",
+    "similar_text": "text matching that ignores capital letters, spaces, and punctuation",
+    "numeric_tolerance": "a small allowed number difference",
+    "currency_tolerance": "a small allowed amount difference",
 }
 
 _SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
@@ -131,12 +131,12 @@ def _comparison_guidance(
         if expected_signature and expected_signature == actual_signature:
             return (
                 f"Review punctuation, spacing, symbols, or unit formatting in {actual_field}.",
-                f"Formatting-only difference: the letters and numbers match, but the written format differs. {match_note}",
+                f"The letters and numbers match, but the formatting is different. {match_note}",
             )
 
         return (
             f"Review {actual_field} against the trusted {expected_field}.",
-            f"Text content differs. Check wording, units, item variant, model details, or spelling. {match_note}",
+            f"The text is different. Check wording, units, model details, or spelling. {match_note}",
         )
 
     return (
@@ -289,8 +289,8 @@ def _compare_rule(
                 right_row_number=right_record.excel_row_number,
                 expected_value=_format_match_key(left_record, left_match_fields),
                 actual_value=_format_match_key(right_record, right_match_fields),
-                suggested_correction="Review the match fields on both rows; they appear to refer to the same row position but use different match values.",
-                notes=f"Match key differs using {_friendly_match_strategy(rule)}.",
+                suggested_correction="Check the matching fields on both rows. The rows are in the same position but have different values.",
+                notes=f"The matching fields are different, using {_friendly_match_strategy(rule)}.",
             )
         )
 
@@ -321,7 +321,7 @@ def _compare_rule(
                     right_field_name=right_value.display_name if right_value else right_field.display_name if right_field else None,
                     expected_value=_stringify(left_value.raw_value) if left_value else "Blank",
                     actual_value=_stringify(right_value.raw_value) if right_value else "Blank",
-                    suggested_correction="Check selected rows and match fields; one side may be missing this item.",
+                    suggested_correction="Check the selected rows and matching fields. One side may be missing this item.",
                     notes=f"No matching row was found using {_friendly_match_strategy(rule)}.",
                 )
             )
@@ -435,7 +435,7 @@ def _required_field_rule(rule: ComparisonRule, records: list[ExtractedRecord]) -
                 expected_value="Required value",
                 actual_value="Blank",
                 suggested_correction=f"Fill in {field_name} or exclude the row if it is not valid data.",
-                notes="A required mapped field is blank in a selected row.",
+                notes="A required field is blank in a selected row.",
             )
         )
     return discrepancies
@@ -463,7 +463,7 @@ def _duplicate_rule(rule: ComparisonRule, records: list[ExtractedRecord]) -> lis
                 expected_value="Unique value",
                 actual_value=", ".join(key),
                 suggested_correction="Keep one valid row, merge duplicates, or exclude duplicate rows from validation.",
-                notes="The same match value appears more than once in the selected rows.",
+                notes="The same value appears more than once in the selected rows.",
             )
         )
     return discrepancies

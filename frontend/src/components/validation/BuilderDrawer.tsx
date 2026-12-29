@@ -131,8 +131,8 @@ export function BuilderDrawer({
             <button
               className="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-panel text-slate-500 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
               onClick={requestCancel}
-              aria-label="Close drawer"
-              title={dirty ? "Close and decide whether to keep or discard your draft changes" : "Close drawer"}
+              aria-label="Close panel"
+              title={dirty ? "Close and choose whether to keep or discard your changes" : "Close panel"}
             >
               <X className="size-4" />
             </button>
@@ -159,7 +159,7 @@ export function BuilderDrawer({
                 type="button"
                 onClick={requestCancel}
                 className="rounded-xl border border-slate-300 bg-panel px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
-                title="Close this panel without saving the current draft"
+                title="Close this panel without saving"
               >
                 {cancelLabel}
               </button>

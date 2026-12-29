@@ -9,6 +9,8 @@ use tauri::{Manager, RunEvent};
 
 /// Must match the backend default port, the frontend API URL, and the CSP `connect-src`.
 const BACKEND_ADDR: &str = "127.0.0.1:8766";
+/// Set only while an update starts setup, and never passed on to programs Clario opens.
+const COMPAT_LAYER: &str = "__COMPAT_LAYER";
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -19,7 +21,7 @@ struct SessionToken(String);
 #[tauri::command]
 fn backend_session_token(window: tauri::WebviewWindow, token: tauri::State<'_, SessionToken>) -> Result<String, String> {
     if window.label() != "main" || cfg!(debug_assertions) {
-        return Err("Backend credential is unavailable.".into());
+        return Err("Clario could not start properly. Restart Clario.".into());
     }
     Ok(token.0.clone())
 }
@@ -35,14 +37,14 @@ fn restart_backend(window: tauri::WebviewWindow, state: tauri::State<'_, Backend
     if window.label() != "main" || cfg!(debug_assertions) {
         return Ok(());
     }
-    let mut child = state.0.lock().map_err(|_| "Backend state unavailable.")?;
+    let mut child = state.0.lock().map_err(|_| "Clario could not start properly. Restart Clario.")?;
     if let Some(process) = child.as_mut() {
         if process.try_wait().map_err(|error| error.to_string())?.is_none() {
             return Ok(());
         }
     }
     if backend_ready() {
-        return Err("Port 8766 is already in use. Close the other local service and try again.".into());
+        return Err("Another program is stopping Clario from starting. Close other copies of Clario or restart your PC, then try again.".into());
     }
     *child = Some(spawn_backend(&token.0).map_err(|error| error.to_string())?);
     Ok(())
@@ -86,6 +88,7 @@ fn stop_backend(child: &mut Child) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    std::env::remove_var(COMPAT_LAYER);
     let app = tauri::Builder::default()
         // One app per user. A second launch (e.g. the installer's "Run Clario" plus the Start menu) used to
         // start a second backend that lost the port race; closing the first window then took the shared
@@ -104,7 +107,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             backend_session_token, restart_backend,
             updates::check_update, updates::download_update, updates::cancel_update_download,
-            updates::discard_update, updates::install_update, updates::open_release_page,
+            updates::install_update, updates::open_release_page,
             updates::open_installation_folder, updates::open_data_folder, updates::open_uninstaller
         ])
         .setup(|app| {

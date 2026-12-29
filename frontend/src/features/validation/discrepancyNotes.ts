@@ -84,21 +84,21 @@ function compareValueNote(item: RuleDiscrepancy): SmartNote {
     const presentSide = missingSide === "left" ? "right" : "left";
     return {
       title: "Missing row match",
-      detail: `The ${presentSide} side has a selected row, but the ${missingSide} side has no row with the same match key. The missing side is shown as Blank; check the match field or exclude the row if it should not be compared.`,
+      detail: `The ${presentSide} side has a selected row, but the ${missingSide} side has no matching row. The missing side is shown as Blank. Check the matching field, or exclude the row if it should not be compared.`,
     };
   }
 
   if (!expected && actual) {
     return {
       title: "Unexpected value found",
-      detail: `${actualField} has a value, but the trusted ${expectedField} is blank. Confirm the row pairing and selected rows.`,
+      detail: `${actualField} has a value, but the trusted ${expectedField} is blank. Check that the right rows were paired and selected.`,
     };
   }
 
   if (expected && !actual) {
     return {
       title: "Actual value is blank",
-      detail: `${actualField} is missing. Copy or encode the trusted ${expectedField} value if the row should match.`,
+      detail: `${actualField} is missing. Copy or type in the trusted ${expectedField} value if the row should match.`,
     };
   }
 
@@ -132,14 +132,14 @@ function compareValueNote(item: RuleDiscrepancy): SmartNote {
     }
 
     return {
-      title: "Text content does not match",
+      title: "Text does not match",
       detail: `Review wording, units, model details, or spelling in ${actualField}. Use the trusted ${expectedField} value if this row should match exactly.`,
     };
   }
 
   return {
     title: "Review this row pairing",
-    detail: item.notes || item.suggested_correction || "The rule found a mismatch. Check the selected rows, fields, and match strategy.",
+    detail: item.notes || item.suggested_correction || "The rule found a mismatch. Check the selected rows, the fields, and how rows are paired.",
   };
 }
 

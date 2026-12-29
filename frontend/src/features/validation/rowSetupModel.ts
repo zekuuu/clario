@@ -35,8 +35,8 @@ export function rowBoundaryError(source: ComparisonDataSource, files: UploadedFi
   if (source.header_row < 1) return "Header row must be 1 or higher.";
   if (source.first_data_row <= source.header_row) return "First data row must be below the header row.";
   if (!rowCount) return "";
-  if (source.header_row > rowCount) return `Header row ${source.header_row} is outside this worksheet. Choose a row between 1 and ${rowCount}.`;
-  if (source.first_data_row > rowCount) return `First data row ${source.first_data_row} is outside this worksheet. Choose a row between ${source.header_row + 1} and ${rowCount}.`;
+  if (source.header_row > rowCount) return `Header row ${source.header_row} is not in this sheet. Choose a row between 1 and ${rowCount}.`;
+  if (source.first_data_row > rowCount) return `First data row ${source.first_data_row} is not in this sheet. Choose a row between ${source.header_row + 1} and ${rowCount}.`;
   return "";
 }
 
@@ -135,12 +135,12 @@ function confidenceStyle(tone: SetupConfidenceTone) {
 export function setupConfidence(source: ComparisonDataSource, files: UploadedFile[], preview: DataSourcePreview | undefined, stalePreview: boolean, boundaryError: string): SetupConfidence {
   if (boundaryError) {
     return {
-      label: "Low confidence",
+      label: "Needs checking",
       score: 15,
       tone: "low",
       ...confidenceStyle("low"),
       detail: "Fix the row numbers before confirming this source.",
-      checks: ["Header row and first data row must be inside the worksheet range."],
+      checks: ["The header row and first data row must be inside the sheet."],
     };
   }
 
@@ -150,7 +150,7 @@ export function setupConfidence(source: ComparisonDataSource, files: UploadedFil
       score: 0,
       tone: "low",
       ...confidenceStyle("low"),
-      detail: "Load the preview so Clario can inspect the detected rows.",
+      detail: "Load the preview so Clario can check the rows.",
       checks: ["Preview not loaded yet."],
     };
   }
@@ -192,9 +192,9 @@ export function setupConfidence(source: ComparisonDataSource, files: UploadedFil
 
   if (source.first_data_row === source.header_row + 1) {
     score += 5;
-    checks.push("Header and first data row are directly connected.");
+    checks.push("The data starts right after the header row.");
   } else {
-    checks.push("Rows between header and first data are excluded from validation.");
+    checks.push("Rows between the header and the first data row are skipped.");
   }
 
   if (selectedRows > 0) {
@@ -208,11 +208,11 @@ export function setupConfidence(source: ComparisonDataSource, files: UploadedFil
 
   const finalScore = Math.min(100, score);
   const tone: SetupConfidenceTone = finalScore >= 80 ? "high" : finalScore >= 55 ? "medium" : "low";
-  const label = tone === "high" ? "High confidence" : tone === "medium" ? "Medium confidence" : "Low confidence";
+  const label = tone === "high" ? "Looks right" : tone === "medium" ? "Worth checking" : "Needs checking";
   const detail = tone === "high"
-    ? "Header and first data row look consistent."
+    ? "The header row and first data row look correct."
     : tone === "medium"
-      ? "Most setup signals look usable, but review the highlighted rows."
+      ? "This looks mostly correct, but check the highlighted rows."
       : "Review the highlighted rows carefully before confirming.";
 
   return {
