@@ -24,6 +24,7 @@ First stable release.
 
 ### Fixed
 
+- Buttons in the setup window no longer turn white when a page changes or the installation finishes.
 - The suggested session name no longer mixes with a name you are already typing.
 
 ## [0.1.2] - 2026-12-26
