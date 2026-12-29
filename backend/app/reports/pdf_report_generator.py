@@ -196,7 +196,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
         ]
 
         summary = [
-            ["Selected rows", "Data sources", "Rules", "Issues"],
+            ["Selected rows", "Data sources", "Rules", "Discrepancies"],
             [data.total_selected_rows, len(data.data_sources), len(data.rule_summaries), len(data.discrepancies)],
         ]
         summary_table = Table(
@@ -228,7 +228,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
         story.append(build_table(source_rows, [48 * mm, 54 * mm, 34 * mm, 21 * mm, 25 * mm, 24 * mm], header, small))
 
         story.extend([Spacer(1, 5 * mm), Paragraph("Comparison rules", section_title)])
-        rule_rows = [["Rule", "Type", "Severity", "Issues"]]
+        rule_rows = [["Rule", "Type", "Severity", "Discrepancies"]]
         for rule in data.rule_summaries:
             rule_rows.append([rule.rule_name, RULE_TYPES.get(rule.rule_type, rule.rule_type), rule.severity.title(), rule.discrepancy_count])
         if len(rule_rows) == 1:
@@ -251,11 +251,11 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
             field_rows.append(["No fields", "-", "-", "-", "-", "-"])
         story.append(build_table(field_rows, [52 * mm, 42 * mm, 20 * mm, 18 * mm, 70 * mm, 16 * mm], header, small))
 
-        story.extend([PageBreak(), Paragraph("Issues found", section_title)])
+        story.extend([PageBreak(), Paragraph("Discrepancies", section_title)])
         if not data.discrepancies:
-            story.append(Paragraph("No issues were found.", body))
+            story.append(Paragraph("No discrepancies were found.", body))
         for index, item in enumerate(data.discrepancies, start=1):
-            story.append(Paragraph(f"Issue {index}: {pdf_markup(item.rule_name)}", detail_title))
+            story.append(Paragraph(f"Discrepancy {index}: {pdf_markup(item.rule_name)}", detail_title))
             detail_rows = [
                 ["Severity", item.severity.title(), "Field", discrepancy_field(item)],
                 ["Expected location", location_text(item.left_file_name, item.left_sheet_name, item.left_row_number), "Actual location", location_text(item.right_file_name, item.right_sheet_name, item.right_row_number)],

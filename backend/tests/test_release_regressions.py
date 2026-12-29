@@ -93,3 +93,24 @@ def test_file_id_validation_precedes_metadata(monkeypatch):
 
 def test_supplementary_pdf_codepoint_uses_utf16_surrogates():
     assert "<00> <D83DDE00>" in unicode_cmap("Synthetic", [0x1F600])
+
+
+def test_only_old_unpacked_clario_folders_are_removed(tmp_path):
+    import os
+    import time
+
+    from run_server import remove_leftover_unpacked_files
+
+    def unpacked(name, *, clario=True, old=True):
+        fonts = tmp_path / name / "app" / "reports" / "fonts"
+        fonts.mkdir(parents=True)
+        (fonts / ("NotoSansSC.ttf" if clario else "Other.ttf")).write_bytes(b"x")
+        if old:
+            os.utime(tmp_path / name, (time.time() - 7200,) * 2)
+        return tmp_path / name
+
+    leftover, current = unpacked("_MEI1"), unpacked("_MEI2")
+    recent, foreign = unpacked("_MEI3", old=False), unpacked("_MEI4", clario=False)
+    remove_leftover_unpacked_files(tmp_path, current)
+    assert not leftover.exists()
+    assert sorted(path.name for path in tmp_path.iterdir()) == [current.name, recent.name, foreign.name]

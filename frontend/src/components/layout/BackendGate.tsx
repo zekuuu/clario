@@ -8,6 +8,7 @@ import { Logo } from "./AppShell";
 // measured right after an update. So this only changes the message; Clario keeps waiting.
 const SLOW_START_MS = 60_000;
 const POLL_INTERVAL_MS = 500;
+const RECOVER_INTERVAL_MS = 5_000;
 
 /** Shows a start-up screen until the local service answers, so the window can appear immediately. */
 export function BackendGate({ children }: { children: ReactNode }) {
@@ -18,6 +19,7 @@ export function BackendGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const started = Date.now();
+    let recovered = started;
     void (async () => {
       while (!cancelled) {
         try {
@@ -26,6 +28,11 @@ export function BackendGate({ children }: { children: ReactNode }) {
           return;
         } catch {
           if (!cancelled && Date.now() - started > SLOW_START_MS) setState("slow");
+          // Does nothing while the service is still starting; starts it if it stopped or never ran.
+          if (Date.now() - recovered > RECOVER_INTERVAL_MS) {
+            recovered = Date.now();
+            await restartBackend().catch(() => undefined);
+          }
           await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
         }
       }

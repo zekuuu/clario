@@ -189,7 +189,7 @@ export function ReportExportPage() {
           <ExportMetric label="Selected rows" value={result.total_selected_rows} />
           <ExportMetric label="Data sources" value={result.data_sources.length} />
           <ExportMetric label="Rules" value={result.rule_summaries.length} />
-          <ExportMetric label="Issues" value={result.discrepancies.length} />
+          <ExportMetric label="Discrepancies" value={result.discrepancies.length} />
         </dl>
 
         {exportedReports.length ? (

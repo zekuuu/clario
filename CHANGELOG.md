@@ -3,6 +3,18 @@
 All notable changes to Clario are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-29
+
+### Changed
+
+- "Discrepancies" is back as the word for differences Clario finds, in the app and in PDF reports.
+
+### Fixed
+
+- If an update fails partway, Clario goes back to the version you had and opens it again.
+- Closing Clario no longer leaves about 45 MB of temporary files behind each time. Files left by earlier versions are removed.
+- Clario starts its own service again if it stopped during startup.
+
 ## [1.0.0] - 2026-12-29
 
 First stable release.

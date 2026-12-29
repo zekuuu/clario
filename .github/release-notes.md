@@ -18,7 +18,7 @@
 
 - **Compare spreadsheets:** match rows across files and check descriptions, quantities, units and prices.
 - **Build your own checks:** map fields between files and set the comparison rules in the Comparison Builder.
-- **Export reports:** save a PDF with the summary and every issue found.
+- **Export reports:** save a PDF with the summary and every discrepancy found.
 - **Pick up where you left off:** sessions keep your files, setup and results.
 - **Stays on your PC:** your spreadsheets, sessions and reports never leave your computer. Clario only goes online to look for new versions, and you can turn that off.
 
