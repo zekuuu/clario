@@ -1,7 +1,6 @@
 # Contributing to Clario
 
-Clario is in pre-release and the core is still being shaped, so please open an issue to discuss a change before sending a
-large pull request. Bug reports and suggestions are always welcome.
+Please open an issue to discuss a change before sending a large pull request. Bug reports and suggestions are always welcome.
 
 ## Set up
 

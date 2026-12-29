@@ -3,6 +3,22 @@
 All notable changes to Clario are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-29
+
+First stable release.
+
+### Added
+
+- Clario updates itself. It looks for new versions when it opens and every 6 hours while it is open, and downloads them in the background.
+- When an update is ready, Clario installs it and restarts by itself on the home screen. If you are in the middle of something, it waits until you click **Restart now**. There is no setup window to click through.
+- You can turn automatic updates off in **Settings & updates**.
+- After an update, Clario tells you whether it worked.
+
+### Changed
+
+- Messages, buttons and help across the app, the PDF report and the setup use plain words.
+- "Discrepancies" are now called "issues".
+
 ## [0.1.2] - 2026-12-26
 
 ### Changed
