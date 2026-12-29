@@ -17,7 +17,7 @@ from app.normalizers.text_normalizer import normalize_text
 HEADER_TERMS = ("item", "description", "particular", "specification", "qty", "quantity", "unit", "cost", "price", "amount", "total")
 SHEET_PREVIEW_ROW_LIMIT = 60
 EXCEL_MAX_ROWS = 1_048_576
-FORMULA_WARNING = "Excel formulas use their last saved result. Recalculate and save the workbook before comparing."
+FORMULA_WARNING = "Clario reads the last saved result of each formula. Open and save the file in Excel first if values may be old."
 
 
 def _clean_header_value(value: object) -> str:
@@ -84,7 +84,7 @@ def composite_headers(path: Path, sheet_name: str, frame: pd.DataFrame, header_r
     """Combine split headings ending at the user-selected header row."""
     end_index = header_row - 1
     if end_index < 0 or end_index >= len(frame):
-        raise ValueError("Header row is outside the worksheet")
+        raise ValueError("The header row is not in this sheet.")
     ranges = _merged_ranges(path, sheet_name)
     starts = [row_start for row_start, row_end, _, _ in ranges if row_start <= end_index < row_end]
     start_index = min(starts) if starts else end_index
@@ -133,7 +133,7 @@ def inspect_header(path: Path, sheet_name: str, header_row: int) -> tuple[list[s
         frame = ExcelExtractor().extract_sheet(path, sheet_name)
     index = header_row - 1
     if index < 0 or index >= len(frame):
-        raise ValueError("Header row is outside the worksheet")
+        raise ValueError("The header row is not in this sheet.")
     headers = composite_headers(path, sheet_name, frame, header_row)
     samples = [{headers[i]: (None if pd.isna(value) else str(value)) for i, value in enumerate(row.tolist())} for _, row in frame.iloc[index + 1:index + 6].iterrows()]
     return headers, samples
@@ -164,16 +164,16 @@ def _make_basic_sheet_info(name: str, row_count: int, column_count: int, rows: l
 
 def ensure_sheet_size(rows: int, columns: int) -> None:
     if rows > MAX_SHEET_ROWS or columns > MAX_SHEET_COLUMNS or rows * columns > MAX_SHEET_CELLS:
-        raise AppError("The worksheet exceeds Clario's row, column or cell limit.", "SHEET_TOO_LARGE", 413)
+        raise AppError("This sheet is too large for Clario. Split it into smaller files.", "SHEET_TOO_LARGE", 413)
 
 
 def ensure_xlsx_archive(path: Path) -> None:
     with ZipFile(path) as archive:
         members = archive.infolist()
         if len(members) > 10_000 or sum(member.file_size for member in members) > MAX_WORKBOOK_EXPANDED_BYTES:
-            raise AppError("The workbook exceeds the expanded size limit.", "WORKBOOK_TOO_LARGE", 413)
+            raise AppError("This file is too large for Clario. Split it into smaller files.", "WORKBOOK_TOO_LARGE", 413)
         if any("vbaproject" in member.filename.casefold() for member in members):
-            raise AppError("Macro-enabled workbooks are not supported.", "UNSUPPORTED_FILE", 415)
+            raise AppError("Files with macros are not supported. Save the file as .xlsx and add it again.", "UNSUPPORTED_FILE", 415)
         # Dimension declarations are editable. Check actual cells and coordinates
         # before openpyxl/pandas allocate a worksheet-shaped structure.
         from openpyxl.utils.cell import coordinate_to_tuple
@@ -197,7 +197,7 @@ def ensure_xlsx_archive(path: Path) -> None:
                         # Cells may omit their own reference and inherit the row's position.
                         row, col = int(float(element.attrib.get("r", row + 1))), 0
                         if row > EXCEL_MAX_ROWS:
-                            raise AppError("The worksheet exceeds Clario's row limit.", "SHEET_TOO_LARGE", 413)
+                            raise AppError("This sheet has too many rows for Clario. Split it into smaller files.", "SHEET_TOO_LARGE", 413)
                     elif name == "c":
                         ref = element.attrib.get("r")
                         cell_row, col = coordinate_to_tuple(ref) if ref else (row, col + 1)
@@ -205,7 +205,7 @@ def ensure_xlsx_archive(path: Path) -> None:
                         max_row, max_col = max(max_row, cell_row), max(max_col, col)
                         ensure_sheet_size(max_row, max_col)
                         if count > MAX_SHEET_CELLS:
-                            raise AppError("The worksheet exceeds Clario's cell limit.", "SHEET_TOO_LARGE", 413)
+                            raise AppError("This sheet is too large for Clario. Split it into smaller files.", "SHEET_TOO_LARGE", 413)
 
 
 def _inspect_xlsx_sheets(path: Path) -> list[SheetInfo]:
@@ -215,7 +215,7 @@ def _inspect_xlsx_sheets(path: Path) -> list[SheetInfo]:
     try:
         result: list[SheetInfo] = []
         if len(workbook.worksheets) > MAX_SHEETS:
-            raise AppError("The workbook contains too many worksheets.", "WORKBOOK_TOO_LARGE", 413)
+            raise AppError("This file has too many sheets. Remove the ones you do not need.", "WORKBOOK_TOO_LARGE", 413)
         for worksheet in workbook.worksheets:
             # Files written without a <dimension> tag report max_row/max_column as None in
             # read-only mode, so recompute instead of trusting the stored size.
@@ -248,7 +248,7 @@ def _inspect_xls_sheets(path: Path) -> list[SheetInfo]:
     try:
         result: list[SheetInfo] = []
         if len(workbook.sheet_names()) > MAX_SHEETS:
-            raise AppError("The workbook contains too many worksheets.", "WORKBOOK_TOO_LARGE", 413)
+            raise AppError("This file has too many sheets. Remove the ones you do not need.", "WORKBOOK_TOO_LARGE", 413)
         for name in workbook.sheet_names():
             worksheet = workbook.sheet_by_name(name)
             ensure_sheet_size(worksheet.nrows, worksheet.ncols)

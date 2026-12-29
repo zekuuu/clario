@@ -72,7 +72,7 @@ export function ReportExportPage() {
       <div>
         <PageHeader
           eyebrow="Step 5 of 5"
-          title="Export local report"
+          title="Export report"
           description="A PDF report can only be generated after validation has finished."
         />
 
@@ -85,7 +85,7 @@ export function ReportExportPage() {
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Waiting for validation</p>
               <h2 className="mt-1 text-xl font-semibold text-slate-950">No completed validation yet</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Finish the builder setup, run validation, then return here to generate the local PDF report.
+                Finish the builder setup, run validation, then come back here to create the PDF report.
               </p>
             </div>
           </div>
@@ -93,7 +93,7 @@ export function ReportExportPage() {
           <div className="mt-6 grid gap-3 md:grid-cols-3">
             <EmptyReportStep number={1} title="Finish setup" description="Check sources, rows, fields, and rules in the builder." />
             <EmptyReportStep number={2} title="Run validation" description="Use Review & Run to create the result that the report will use." />
-            <EmptyReportStep number={3} title="Export PDF" description="Come back here after validation to generate the local report." />
+            <EmptyReportStep number={3} title="Export PDF" description="Come back here after validation to create the report." />
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
@@ -118,14 +118,14 @@ export function ReportExportPage() {
       await checkBackendHealth();
       const report = await exportPdf(result);
       if (!report.blob.size) {
-        throw new Error("The PDF service returned an empty report. Please run validation again and retry export.");
+        throw new Error("The report came out empty. Run validation again, then create the PDF again.");
       }
 
       const nextReport: ExportedReportState = {
         filename: report.filename,
       };
       setExportedReports((current) => [nextReport, ...current.filter((item) => item.filename !== nextReport.filename)]);
-      showToast("PDF generated.", "success");
+      showToast("PDF created.", "success");
     } catch (cause) {
       showToast(cause instanceof Error ? cause.message : "Could not create report.", "error");
     } finally {
@@ -137,9 +137,9 @@ export function ReportExportPage() {
     setBusyAction({ key: reportKey(report), kind: "open" });
     try {
       await openPdfExternally(result.id, report.filename);
-      showToast("Opened the PDF using your default PDF viewer.", "success");
+      showToast("The PDF is open.", "success");
     } catch (cause) {
-      showToast(cause instanceof Error ? cause.message : "Could not open the PDF in an external viewer.", "error");
+      showToast(cause instanceof Error ? cause.message : "The PDF could not be opened.", "error");
     } finally {
       setBusyAction(null);
     }
@@ -161,8 +161,8 @@ export function ReportExportPage() {
     <div>
       <PageHeader
         eyebrow="Step 5 of 5"
-        title="Export local report"
-        description="Create a PDF summary from the completed validation result. The report is generated locally and validation will not be re-run."
+        title="Export report"
+        description="Create a PDF summary from the completed validation result. Your files stay on this PC and validation does not run again."
       />
 
       <section className={reportPanelClass}>
@@ -175,13 +175,13 @@ export function ReportExportPage() {
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Ready to export</p>
               <h2 className="mt-1 break-words text-xl font-semibold text-slate-950">{result.project_name}</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Review the summary below, then generate a local PDF copy of this validation result.
+                Review the summary below, then create a PDF copy of this result.
               </p>
             </div>
           </div>
           <Button type="button" loading={busy} disabled={busy} onClick={generateReport} className={`${primaryActionClass} sm:mt-1`}>
             <Download className="size-4" />
-            {busy ? "Creating report..." : exportedReports.length ? "Generate another PDF" : "Generate PDF report"}
+            {busy ? "Creating report..." : exportedReports.length ? "Create another PDF" : "Create PDF report"}
           </Button>
         </div>
 
@@ -189,7 +189,7 @@ export function ReportExportPage() {
           <ExportMetric label="Selected rows" value={result.total_selected_rows} />
           <ExportMetric label="Data sources" value={result.data_sources.length} />
           <ExportMetric label="Rules" value={result.rule_summaries.length} />
-          <ExportMetric label="Discrepancies" value={result.discrepancies.length} />
+          <ExportMetric label="Issues" value={result.discrepancies.length} />
         </dl>
 
         {exportedReports.length ? (
@@ -216,7 +216,7 @@ export function ReportExportPage() {
           </div>
         ) : (
           <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm leading-6 text-slate-500">
-            No PDF has been generated yet for this result. Click <span className="font-semibold text-slate-700">Generate PDF report</span> to create one.
+            No PDF has been created for this result yet. Click <span className="font-semibold text-slate-700">Create PDF report</span> to create one.
           </div>
         )}
       </section>

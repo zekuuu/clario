@@ -62,7 +62,7 @@ async def create_session_draft(request: SessionDraftRequest) -> dict[str, str]:
     try:
         created = SessionRepository().create_draft(project_name, request.preset, request.file_names, request.uploaded_file_ids)
     except (OSError, ValueError, TypeError) as cause:
-        raise HTTPException(status_code=500, detail="The session draft could not be created.") from cause
+        raise HTTPException(status_code=500, detail="The session could not be created.") from cause
     return {"id": created["id"], "project_name": created["project_name"], "status": created["status"]}
 
 
@@ -81,7 +81,7 @@ async def add_session_file(session_id: str, request: SessionFileRequest) -> dict
 async def get_session_state(session_id: str) -> dict[str, Any]:
     state = await run_in_threadpool(SessionRepository().get_state, session_id)
     if state is None:
-        raise HTTPException(status_code=404, detail="This session cannot be reopened because its saved validation result is missing.")
+        raise HTTPException(status_code=404, detail="This session cannot be opened because its saved results are missing.")
     return state
 
 

@@ -326,14 +326,14 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
       <PageHeader
         eyebrow="Step 2 of 5"
         title="Confirm row setup"
-        description="Check the detected header row and first data row inside Clario before building rows, fields, and rules."
+        description="Check that Clario found the right header row and first data row in each file."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
               {confirmedCount} of {dataSources.length} confirmed
             </span>
             <button type="button" disabled={!hasPreviewedSource} onClick={confirmAllPreviewed} className={secondaryButtonClass}>
-              <CheckCircle2 className="size-4" /> Confirm high-confidence
+              <CheckCircle2 className="size-4" /> Confirm all that look right
             </button>
             <button type="button" disabled={!allConfirmed} onClick={onContinue} className={primaryButtonClass}>
               <Play className="size-4" /> Continue to comparison builder
@@ -449,22 +449,22 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
                         </div>
 
                         <div className="block">
-                          <span className="text-xs font-semibold text-slate-600">Workbook file</span>
+                          <span className="text-xs font-semibold text-slate-600">File</span>
                           <SelectField
                             ariaLabel={`${source.name} file`}
                             className="mt-1"
-                            helpText="Choose which uploaded workbook this source should use."
+                            helpText="Choose which uploaded file to use."
                             value={source.file_id}
                             options={fileOptions}
                             onChange={(value) => changeFile(source, value)}
                           />
                         </div>
                         <div className="block">
-                          <span className="text-xs font-semibold text-slate-600">Worksheet tab</span>
+                          <span className="text-xs font-semibold text-slate-600">Sheet</span>
                           <SelectField
                             ariaLabel={`${source.name} sheet`}
                             className="mt-1"
-                            helpText="Choose the worksheet to inspect for this source."
+                            helpText="Choose the sheet to use."
                             value={source.sheet_name}
                             options={sheetOptions}
                             onChange={(value) => changeSheet(source, value)}
@@ -524,7 +524,7 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
                             <CheckCircle2 className="size-4" /> {source.row_setup_confirmed ? "Confirmed" : "Confirm setup"}
                           </button>
                         </div>
-                        {stalePreview ? <p className="text-xs leading-5 text-amber-700">Preview is stale. Refresh it before confirming this source.</p> : null}
+                        {stalePreview ? <p className="text-xs leading-5 text-amber-700">The preview is out of date. Refresh it before confirming this source.</p> : null}
                       </div>
 
                       <div className="min-w-0">
@@ -648,7 +648,7 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={!hasPreviewedSource} onClick={confirmAllPreviewed} className={secondaryButtonClass}>
-              <CheckCircle2 className="size-4" /> Confirm high-confidence
+              <CheckCircle2 className="size-4" /> Confirm all that look right
             </button>
             <button type="button" disabled={!allConfirmed} onClick={onContinue} className={primaryButtonClass}>
               <Play className="size-4" /> Continue to comparison builder

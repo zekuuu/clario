@@ -97,12 +97,12 @@ export function CommonFieldsChooser() {
 
         {!preview ? (
           <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-            Load a preview for this source before suggesting fields.
+            Load the rows for this source first.
           </div>
         ) : (
           <>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-slate-500">Related column names are prioritized, then useful headers from this source are offered. Existing mappings are kept.</p>
+              <p className="text-sm text-slate-500">Common column names are listed first. Fields you already added are kept.</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setSelectedKeys(selectableKeys)} className={secondaryButtonClass}>Select all available</button>
                 <button type="button" onClick={() => setSelectedKeys([])} className={secondaryButtonClass}>Clear</button>
@@ -145,7 +145,7 @@ export function CommonFieldsChooser() {
               </div>
             ) : (
               <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
-                No usable column headers were found for this source. Add fields manually or review the selected header row.
+                No column names were found. Add fields yourself, or check that the header row is correct.
               </div>
             )}
           </>

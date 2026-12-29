@@ -116,7 +116,7 @@ def _rewrite_paths(target: Path) -> None:
 def apply_legacy_action(action: LegacyAction) -> dict[str, object]:
     status = legacy_status()
     if not status["available"]:
-        raise AppError("There is no earlier data to import.", "LEGACY_DATA_UNAVAILABLE", 409)
+        raise AppError("There are no earlier sessions to bring over.", "LEGACY_DATA_UNAVAILABLE", 409)
     if action == "skip":
         _record_decision("skip")
         return {"action": "skip", "imported_sessions": 0}
@@ -129,7 +129,7 @@ def apply_legacy_action(action: LegacyAction) -> dict[str, object]:
     imported = _count_sessions(get_settings().database_path)
     if imported != expected:
         raise AppError(
-            "The earlier data could not be copied completely; the original folder was left untouched.",
+            "Your earlier sessions could not be copied completely. The old folder was not changed.",
             "LEGACY_COPY_INCOMPLETE",
             500,
         )

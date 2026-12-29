@@ -89,18 +89,18 @@ async def reject_cross_site_writes(request: Request, call_next: Callable[[Reques
     """Block CSRF: browsers always send Origin on cross-site writes, including CORS-simple ones."""
     origin = request.headers.get("origin")
     if request.method in UNSAFE_METHODS and origin is not None and origin not in ALLOWED_ORIGINS:
-        return JSONResponse(status_code=403, content={"code": "FORBIDDEN_ORIGIN", "detail": "Request origin is not allowed."})
+        return JSONResponse(status_code=403, content={"code": "FORBIDDEN_ORIGIN", "detail": "This request was blocked to protect your data."})
     token = get_settings().session_token
     if request.url.path.startswith(API_PREFIX + "/") and (PACKAGED or token):
         supplied = request.headers.get("authorization", "")
         if not token or not hmac.compare_digest(supplied.encode(), f"Bearer {token}".encode()):
-            return JSONResponse(status_code=401, content={"code": "UNAUTHORIZED", "detail": "Clario session authentication failed."})
+            return JSONResponse(status_code=401, content={"code": "UNAUTHORIZED", "detail": "Clario could not confirm this request. Restart Clario and try again."})
     if request.url.path == API_PREFIX + "/files/upload" and request.method == "POST":
         length = request.headers.get("content-length")
         if length is None or not length.isdecimal():
-            return JSONResponse(status_code=411, content={"code": "LENGTH_REQUIRED", "detail": "Upload size must be known."})
+            return JSONResponse(status_code=411, content={"code": "LENGTH_REQUIRED", "detail": "The files could not be added. Try again."})
         if int(length) > MAX_UPLOAD_REQUEST_BYTES:
-            return JSONResponse(status_code=413, content={"code": "UPLOAD_TOO_LARGE", "detail": "The combined upload exceeds 105 MB."})
+            return JSONResponse(status_code=413, content={"code": "UPLOAD_TOO_LARGE", "detail": "These files are larger than 105 MB together. Add fewer files."})
     if request.url.path.startswith(API_PREFIX + "/"):
         async with _api_lock:
             return await call_next(request)
@@ -138,7 +138,7 @@ async def health(challenge: str | None = None) -> dict[str, str]:
 @app.exception_handler(sqlite3.DatabaseError)
 async def handle_database_error(request: Request, error: sqlite3.DatabaseError) -> JSONResponse:
     logging.getLogger("clario").error("Database operation failed: %s", type(error).__name__)
-    return JSONResponse(status_code=503, content={"code": "DATABASE_UNAVAILABLE", "detail": "Clario could not access its local database. Close other instances and try again."})
+    return JSONResponse(status_code=503, content={"code": "DATABASE_UNAVAILABLE", "detail": "Clario could not open your saved sessions. Close Clario, open it again, and retry."})
 
 
 app.include_router(files.router, prefix=API_PREFIX)

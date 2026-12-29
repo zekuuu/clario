@@ -64,7 +64,7 @@ describe("rule suggestions", () => {
     const [rule] = buildCompareRulesForMatchingFields(left, right);
     expect(rule).toBeDefined();
     const errors = validateRule({ ...rule!, match_strategy: "by_item_number_field", left_match_field_ids: [], right_match_field_ids: [] });
-    expect(errors).toContain("Choose the match key fields used to pair rows.");
+    expect(errors).toContain("Choose the fields used to pair rows.");
   });
 });
 
@@ -92,7 +92,7 @@ describe("row setup", () => {
   it("rejects a first data row outside the worksheet", () => {
     const dataSource = { ...source("s", []), header_row: 5, first_data_row: 67 };
     const files = [{ id: "file-s", name: "a.xlsx", extension: ".xlsx", size: 1, sheets: [{ name: "Sheet1", row_count: 33, column_count: 8, detected_header_row: 5, headers: [], sample_rows: [] }] }];
-    expect(rowBoundaryError(dataSource, files as never)).toMatch(/outside this worksheet/);
+    expect(rowBoundaryError(dataSource, files as never)).toMatch(/is not in this sheet/);
   });
 });
 

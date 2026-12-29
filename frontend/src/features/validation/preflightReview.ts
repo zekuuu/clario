@@ -75,7 +75,7 @@ function addRuleBlockers(rule: ComparisonRule, blockers: PreflightItem[]) {
         ruleId: rule.id,
         severity: "blocker",
         title: `${ruleName(rule)} is incomplete`,
-        detail: "Formula rules need a source, two operand fields, an operator, and a result field.",
+        detail: "Formula rules need a source, two values, a calculation, and a result field.",
       });
     }
   }
@@ -95,8 +95,8 @@ function addRuleBlockers(rule: ComparisonRule, blockers: PreflightItem[]) {
       id: `rule-${rule.id}-numeric-tolerance`,
       ruleId: rule.id,
       severity: "blocker",
-      title: `${ruleName(rule)} needs a tolerance`,
-      detail: "Enter a numeric tolerance before running this rule.",
+      title: `${ruleName(rule)} needs an allowed difference`,
+      detail: "Enter how far apart the numbers can be.",
     });
   }
 
@@ -105,8 +105,8 @@ function addRuleBlockers(rule: ComparisonRule, blockers: PreflightItem[]) {
       id: `rule-${rule.id}-currency-tolerance`,
       ruleId: rule.id,
       severity: "blocker",
-      title: `${ruleName(rule)} needs a tolerance`,
-      detail: "Enter a currency tolerance before running this rule.",
+      title: `${ruleName(rule)} needs an allowed difference`,
+      detail: "Enter how far apart the amounts can be.",
     });
   }
 }
@@ -250,7 +250,7 @@ function addFieldSetupWarnings(source: ComparisonDataSource, preview: DataSource
       sourceId: source.id,
       severity: "warning",
       title: `${sourceName} has duplicate field names`,
-      detail: "Two or more mapped fields use the same display name. Rename them so rules and reports are easier to read.",
+      detail: "Two or more fields have the same name. Rename them so rules and reports are easier to read.",
     });
   }
 
@@ -260,8 +260,8 @@ function addFieldSetupWarnings(source: ComparisonDataSource, preview: DataSource
       id: `source-${source.id}-duplicate-field-columns`,
       sourceId: source.id,
       severity: "warning",
-      title: `${sourceName} maps the same column more than once`,
-      detail: "A spreadsheet column is mapped to multiple fields. Continue only if you intentionally need the same column in more than one check.",
+      title: `${sourceName} uses the same column more than once`,
+      detail: "One spreadsheet column is used by more than one field. Continue only if you meant to do this.",
     });
   }
 
@@ -275,7 +275,7 @@ function addFieldSetupWarnings(source: ComparisonDataSource, preview: DataSource
         sourceId: source.id,
         severity: "warning",
         title: `${sourceName} field “${label}” points to a missing column`,
-        detail: `Column ${field.column_letter} is not present in the current preview. Recheck the worksheet tab or remap this field.`,
+        detail: `Column ${field.column_letter} is not in this sheet. Check that the right sheet is selected, or choose another column for this field.`,
       });
       continue;
     }
@@ -307,7 +307,7 @@ function addFieldSetupWarnings(source: ComparisonDataSource, preview: DataSource
         sourceId: source.id,
         severity: "warning",
         title: `${sourceName} field “${label}” type should be reviewed`,
-        detail: `This field name looks like ${expectedType}, but it is mapped as ${field.field_type}. Update the type if numeric, currency, or date validation is expected.`,
+        detail: `This field name looks like ${expectedType}, but its type is ${field.field_type}. Change the type if that is not right.`,
       });
     }
   }
@@ -330,7 +330,7 @@ function addSelectedRowContentWarnings(source: ComparisonDataSource, preview: Da
         sourceId: source.id,
         severity: "warning",
         title: `${sourceName} row ${row.row_number} should be reviewed`,
-        detail: `This selected row is flagged as ${issue}. This is only a warning; continue if the row is a real data row, or exclude it if it is a section, footer, spacer, or summary row.`,
+        detail: `This row looks like a ${issue}. This is only a warning. Continue if it is real data, or exclude it if it is a heading, footer, or total.`,
       });
     }
 
@@ -339,8 +339,8 @@ function addSelectedRowContentWarnings(source: ComparisonDataSource, preview: Da
         id: `source-${source.id}-row-${row.row_number}-no-mapped-values`,
         sourceId: source.id,
         severity: "warning",
-        title: `${sourceName} row ${row.row_number} has no mapped field values`,
-        detail: "The row is selected, but none of the mapped columns contain values. Check whether this is a real record or an extra spacer/header row.",
+        title: `${sourceName} row ${row.row_number} has no values`,
+        detail: "This row is selected, but the columns you chose are all blank. Check whether it is real data.",
       });
     }
 
@@ -350,7 +350,7 @@ function addSelectedRowContentWarnings(source: ComparisonDataSource, preview: Da
         sourceId: source.id,
         severity: "warning",
         title: `${sourceName} row ${row.row_number} is missing required values`,
-        detail: "Required mapped fields are blank on this selected row. Continue only if blank values are expected for this source.",
+        detail: "Required fields are blank in this row. Continue only if blank values are expected for this source.",
       });
     }
   }
@@ -366,7 +366,7 @@ export function buildPreflightReview({ projectName, preset, fileCount, dataSourc
       id: "project-name",
       severity: "blocker",
       title: "Session name is missing",
-      detail: "Enter a session name so the validation result and exported report are traceable.",
+      detail: "Enter a session name so you can find the results and report later.",
     });
   }
 
@@ -374,8 +374,8 @@ export function buildPreflightReview({ projectName, preset, fileCount, dataSourc
     blockers.push({
       id: "preset",
       severity: "blocker",
-      title: "Comparison preset is missing",
-      detail: "Choose a preset or custom builder mode before running validation.",
+      title: "Comparison type is missing",
+      detail: "Choose a comparison type before running validation.",
     });
   }
 
@@ -392,7 +392,7 @@ export function buildPreflightReview({ projectName, preset, fileCount, dataSourc
     blockers.push({
       id: "sources",
       severity: "blocker",
-      title: "No sources are configured",
+      title: "No sources yet",
       detail: "Create at least one source from the uploaded files.",
     });
   }
@@ -426,8 +426,8 @@ export function buildPreflightReview({ projectName, preset, fileCount, dataSourc
         id: `source-${source.id}-fields`,
         sourceId: source.id,
         severity: "blocker",
-        title: `${sourceName} has no mapped fields`,
-        detail: "Map the spreadsheet columns that matter for validation, such as Item Description, Quantity, Unit Cost, or Total Cost. Use the header preview to choose the correct column.",
+        title: `${sourceName} has no fields`,
+        detail: "Add a field for each column you want to check, such as Item Description, Quantity, Unit Cost, or Total Cost.",
       });
     }
 
@@ -436,8 +436,8 @@ export function buildPreflightReview({ projectName, preset, fileCount, dataSourc
         id: `source-${source.id}-preview`,
         sourceId: source.id,
         severity: "warning",
-        title: `${sourceName} preview is not loaded in this view`,
-        detail: "Reload the preview if row setup or worksheet selection changed, or if you want to visually re-check the header and data rows before running.",
+        title: `${sourceName} rows are not loaded yet`,
+        detail: "Load the rows again if you changed the file, sheet, or row numbers, or want to check them before running.",
       });
     }
 

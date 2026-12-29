@@ -129,7 +129,7 @@ test("uploading a file after reopening a session persists it and exposes it to t
   await expect(page.getByRole("heading", { name: "Confirm row setup" })).toBeVisible();
   await expect(page.getByRole("heading", { name: `Source 1 - ${existingFile.name}` })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: `Source 2 - ${newFile.name}` })).toHaveCount(1);
-  await page.getByRole("button", { name: "Confirm high-confidence" }).first().click();
+  await page.getByRole("button", { name: "Confirm all that look right" }).first().click();
   await page.getByRole("button", { name: "Continue to comparison builder" }).first().click();
   await expect(page).toHaveURL(/\/builder/);
   await expect(page.getByRole("heading", { name: `Source 1 - ${existingFile.name}` })).toHaveCount(1);
@@ -140,7 +140,7 @@ test("uploading a file after reopening a session persists it and exposes it to t
   await expect(page).toHaveURL(/\/mapping/);
   await expect(page.getByRole("heading", { name: `Source 1 - ${existingFile.name}` })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: `Source 2 - ${newFile.name}` })).toHaveCount(1);
-  await page.getByRole("button", { name: "Confirm high-confidence" }).first().click();
+  await page.getByRole("button", { name: "Confirm all that look right" }).first().click();
   await page.getByRole("button", { name: "Continue to comparison builder" }).first().click();
   await expect(page).toHaveURL(/\/builder/);
   await expect(page.getByRole("heading", { name: `Source 1 - ${existingFile.name}` })).toHaveCount(1);
@@ -151,7 +151,7 @@ test("uploading a file after reopening a session persists it and exposes it to t
   await expect(page).toHaveURL(/\/mapping/);
   await expect(page.getByRole("heading", { name: `Source 1 - ${existingFile.name}` })).toHaveCount(1);
   await expect(page.getByRole("heading", { name: `Source 2 - ${newFile.name}` })).toHaveCount(1);
-  await page.getByRole("button", { name: "Confirm high-confidence" }).first().click();
+  await page.getByRole("button", { name: "Confirm all that look right" }).first().click();
   await page.getByRole("button", { name: "Continue to comparison builder" }).first().click();
   await expect(page).toHaveURL(/\/builder/);
   await expect(page.getByRole("heading", { name: `Source 1 - ${existingFile.name}` })).toHaveCount(1);

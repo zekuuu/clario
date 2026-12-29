@@ -172,7 +172,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
         )
 
         story = [
-            Paragraph("Comparison Builder Validation Report", title),
+            Paragraph("Validation Report", title),
             Spacer(1, 6 * mm),
             Paragraph(f"<b>Project:</b> {pdf_markup(data.project_name)}", body),
             Paragraph(f"<b>Generated:</b> {pdf_markup(data.created_at)}", body),
@@ -182,7 +182,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
         ]
 
         summary = [
-            ["Selected rows", "Data sources", "Rules", "Discrepancies"],
+            ["Selected rows", "Data sources", "Rules", "Issues"],
             [data.total_selected_rows, len(data.data_sources), len(data.rule_summaries), len(data.discrepancies)],
         ]
         summary_table = Table(
@@ -214,14 +214,14 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
         story.append(build_table(source_rows, [48 * mm, 54 * mm, 34 * mm, 21 * mm, 25 * mm, 24 * mm], header, small))
 
         story.extend([Spacer(1, 5 * mm), Paragraph("Comparison rules", section_title)])
-        rule_rows = [["Rule", "Type", "Severity", "Discrepancies"]]
+        rule_rows = [["Rule", "Type", "Severity", "Issues"]]
         for rule in data.rule_summaries:
             rule_rows.append([rule.rule_name, rule.rule_type.replace("_", " "), rule.severity.title(), rule.discrepancy_count])
         if len(rule_rows) == 1:
             rule_rows.append(["No rules", "-", "-", "0"])
         story.append(build_table(rule_rows, [105 * mm, 55 * mm, 28 * mm, 28 * mm], header, small))
 
-        story.extend([Spacer(1, 5 * mm), Paragraph("Fields extracted", section_title)])
+        story.extend([Spacer(1, 5 * mm), Paragraph("Fields compared", section_title)])
         field_rows = [["Data source", "Field", "Type", "Column", "Header", "Required"]]
         for source in data.data_sources:
             for field in source.fields:
@@ -234,12 +234,12 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
                     "Yes" if field.required else "No",
                 ])
         if len(field_rows) == 1:
-            field_rows.append(["No mapped fields", "-", "-", "-", "-", "-"])
+            field_rows.append(["No fields", "-", "-", "-", "-", "-"])
         story.append(build_table(field_rows, [52 * mm, 42 * mm, 20 * mm, 18 * mm, 70 * mm, 16 * mm], header, small))
 
-        story.extend([PageBreak(), Paragraph("Detailed discrepancies", section_title)])
+        story.extend([PageBreak(), Paragraph("Issues found", section_title)])
         if not data.discrepancies:
-            story.append(Paragraph("No discrepancies were found for the enabled rules.", body))
+            story.append(Paragraph("No issues were found.", body))
         for index, item in enumerate(data.discrepancies, start=1):
             story.append(Paragraph(f"Issue {index}: {pdf_markup(item.rule_name)}", detail_title))
             detail_rows = [
@@ -271,7 +271,7 @@ class PdfReportGenerator(BaseReportGenerator[ValidationResult]):
             canvas.saveState()
             canvas.setFont("NotoSans", 8)
             canvas.setFillColor(colors.HexColor("#64748B"))
-            canvas.drawString(10 * mm, 8 * mm, "Generated locally. Original files were not modified.")
+            canvas.drawString(10 * mm, 8 * mm, "Created on this PC. Your original files were not changed.")
             canvas.drawRightString(landscape(A4)[0] - 10 * mm, 8 * mm, f"Page {document.page}")
             canvas.restoreState()
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { ComparisonDataSource, DataSourcePreview, ValidationResult } from "../src/types/validation.types";
 import type { UploadedFile } from "../src/types/file.types";
+import { commands, installedApp, newer } from "./installedApp";
 
 // No spec may depend on a live backend: every request, including the health check, is mocked.
 test.beforeEach(async ({ page }) => {
@@ -140,9 +141,7 @@ async function mockBackend(page: Page) {
   });
 }
 
-test("main comparison workflow stays usable", async ({ page }) => {
-  await mockBackend(page);
-
+async function setUpFields(page: Page) {
   await page.goto("/upload");
   await expect(page.getByRole("heading", { name: "Choose comparison files" })).toBeVisible();
 
@@ -165,9 +164,9 @@ test("main comparison workflow stays usable", async ({ page }) => {
   await page.getByRole("button", { name: "Continue to row setup" }).click();
 
   await expect(page.getByRole("heading", { name: "Confirm row setup" })).toBeVisible();
-  await expect(page.getByText("High confidence").first()).toBeVisible();
+  await expect(page.getByText("Looks right").first()).toBeVisible();
   await expect(page.getByText("Selected data").first()).toBeVisible();
-  await page.getByRole("button", { name: "Confirm high-confidence" }).first().click();
+  await page.getByRole("button", { name: "Confirm all that look right" }).first().click();
   await expect(page.getByRole("button", { name: "Continue to comparison builder" }).first()).toBeEnabled();
   await page.getByRole("button", { name: "Continue to comparison builder" }).first().click();
 
@@ -182,7 +181,12 @@ test("main comparison workflow stays usable", async ({ page }) => {
     await expect(page.getByText("Item Description").first()).toBeVisible();
     await page.getByRole("button", { name: "Add selected fields" }).click();
   }
-  await expect(page.getByText("2 mapped fields")).toHaveCount(2);
+  await expect(page.getByText("2 fields")).toHaveCount(2);
+}
+
+test("main comparison workflow stays usable", async ({ page }) => {
+  await mockBackend(page);
+  await setUpFields(page);
 
   await page.getByRole("button", { name: /^Rules/ }).click();
   await expect(page.getByRole("button", { name: "Build suggested rules" })).toBeVisible();
@@ -197,9 +201,22 @@ test("main comparison workflow stays usable", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Run validation" })).toBeEnabled();
   await page.getByRole("button", { name: "Run validation" }).click();
 
-  await expect(page.getByRole("heading", { name: "Review rule-based discrepancies" })).toBeVisible();
-  await expect(page.getByText("0 discrepancies across 4 selected rows")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review the issues found" })).toBeVisible();
+  await expect(page.getByText("0 issues across 4 selected rows")).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Export report" })).toBeVisible();
+});
+
+test("an update waits for the user while setup has not been run", async ({ page }) => {
+  await page.clock.install();
+  await installedApp(page, [newer]);
+  await mockBackend(page);
+  await setUpFields(page);
+  await expect(page.getByText("Clario 9.9.9 is ready")).toBeVisible();
+  await expect(page.getByText("Restarting now loses the fields and rules you have not run yet.")).toBeVisible();
+  await page.clock.runFor("05:00");
+  expect(await commands(page)).not.toContain("install_update");
+  await page.getByRole("button", { name: "Restart now" }).click();
+  await expect.poll(() => commands(page)).toContain("install_update");
 });
 
 test("session resume continues from restored files without reselecting them", async ({ page }) => {

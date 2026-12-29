@@ -1,7 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { appConfig } from "../app/config";
 
-const BACKEND_UNREACHABLE_MESSAGE = `The local backend service is not reachable. Please make sure the backend is running at ${appConfig.apiBaseUrl.replace(/\/api\/v\d+\/?$/, "")}.`;
+const BACKEND_UNREACHABLE_MESSAGE = "Clario stopped responding. Close it and open it again.";
 // Long enough for large workbooks and PDF generation, short enough that a hung backend surfaces an error.
 const REQUEST_TIMEOUT_MS = 120_000;
 const HEALTH_TIMEOUT_MS = 2500;
@@ -17,14 +17,14 @@ async function verifyBackend(): Promise<string> {
     redirect: "error",
     signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error("The local service did not respond.");
+  if (!response.ok) throw new Error("Clario did not respond.");
   const body = await response.json() as { status?: string; service?: string; version?: string; proof?: string };
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", encoder.encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(challenge));
   const expected = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   if (body.status !== "ok" || body.service !== appConfig.displayName || body.version !== appConfig.version || body.proof !== expected) {
-    throw new Error("Clario could not verify the local service. Port 8766 may be in use.");
+    throw new Error("Clario could not start properly. Another program may be getting in the way. Restart Clario and try again.");
   }
   return token;
 }
@@ -63,6 +63,11 @@ function unreachableMessage(url: string, fallbackUrl: string | null, cause: unkn
   return `${BACKEND_UNREACHABLE_MESSAGE}${tried}${detail}`;
 }
 
+/** Browser errors such as "Failed to fetch" mean nothing to the person using the app. */
+function packagedMessage(cause: unknown) {
+  return cause instanceof Error && !(cause instanceof TypeError) && !isTimeout(cause) ? cause.message : BACKEND_UNREACHABLE_MESSAGE;
+}
+
 function isTimeout(cause: unknown) {
   return cause instanceof DOMException && (cause.name === "TimeoutError" || cause.name === "AbortError");
 }
@@ -80,16 +85,16 @@ async function fetchLocal(input: string, init?: RequestInit) {
       } catch (restartError) {
         throw new ApiError(0, "BACKEND_UNREACHABLE", String(restartError));
       }
-      throw new ApiError(0, "BACKEND_UNREACHABLE", cause instanceof Error ? cause.message : BACKEND_UNREACHABLE_MESSAGE);
+      throw new ApiError(0, "BACKEND_UNREACHABLE", packagedMessage(cause));
     }
     try {
       const url = new URL(input);
-      if (url.origin !== "http://127.0.0.1:8766") throw new Error("Invalid local service address.");
+      if (url.origin !== "http://127.0.0.1:8766") throw new Error("Clario could not connect safely. Restart Clario and try again.");
       const headers = new Headers(init?.headers);
       headers.set("Authorization", `Bearer ${token}`);
       return await fetch(input, { ...init, headers, redirect: "error", signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     } catch (cause) {
-      throw new ApiError(0, "BACKEND_UNREACHABLE", cause instanceof Error ? cause.message : BACKEND_UNREACHABLE_MESSAGE);
+      throw new ApiError(0, "BACKEND_UNREACHABLE", packagedMessage(cause));
     }
   }
   const method = (init?.method ?? "GET").toUpperCase();
@@ -101,7 +106,7 @@ async function fetchLocal(input: string, init?: RequestInit) {
   try {
     return await fetch(input, withTimeout());
   } catch (cause) {
-    if (isTimeout(cause)) throw new ApiError(0, "REQUEST_TIMEOUT", "The local service took too long to respond. Try again.");
+    if (isTimeout(cause)) throw new ApiError(0, "REQUEST_TIMEOUT", "Clario took too long to respond. Try again.");
     firstCause = cause;
   }
 
@@ -145,12 +150,12 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     ...init,
     headers: mergeHeaders({ Accept: "application/json" }, init?.headers),
   });
-  if (!response.ok) throw await toApiError(response, "API_ERROR", "The local service could not complete the request.");
+  if (!response.ok) throw await toApiError(response, "API_ERROR", "Clario could not finish that. Try again.");
   if (response.status === 204) return undefined as T;
   try {
     return (await response.json()) as T;
   } catch {
-    throw new ApiError(response.status, "INVALID_RESPONSE", "The local service returned an unreadable response.");
+    throw new ApiError(response.status, "INVALID_RESPONSE", "Something went wrong while loading. Try again.");
   }
 }
 
@@ -166,7 +171,7 @@ export async function apiBlobWithHeaders(path: string, body: unknown): Promise<A
     },
     body: JSON.stringify(body),
   });
-  if (!response.ok) throw await toApiError(response, "REPORT_ERROR", "The local PDF service could not create the report.");
+  if (!response.ok) throw await toApiError(response, "REPORT_ERROR", "The PDF report could not be created. Try again.");
   return { blob: await response.blob(), headers: response.headers };
 }
 

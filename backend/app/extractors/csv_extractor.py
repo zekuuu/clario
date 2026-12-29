@@ -30,7 +30,7 @@ def _widest_row(path: Path, encoding: str, delimiter: str) -> int:
     with path.open("r", encoding=encoding, newline="") as handle:
         width = max((len(row) for row in csv.reader(handle, delimiter=delimiter)), default=0)
     if width > MAX_SHEET_COLUMNS:
-        raise AppError("The worksheet exceeds Clario's row, column or cell limit.", "SHEET_TOO_LARGE", 413)
+        raise AppError("This sheet is too large for Clario. Split it into smaller files.", "SHEET_TOO_LARGE", 413)
     return width
 
 

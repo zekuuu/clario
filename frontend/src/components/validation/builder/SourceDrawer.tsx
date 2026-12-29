@@ -28,7 +28,7 @@ export function SourceDrawer({
   const sheets = file?.sheets ?? [];
   const errors = validateSource(draft, files);
   const configChanged = sourceConfigSignature(editor.initial) !== sourceConfigSignature(draft);
-  const footerMessage = errors[0] ?? (configChanged ? "Saving workbook or row-boundary changes clears the current preview. Review row setup from Step 1 or refresh rows in Step 2." : dirty ? "Save changes to update the source card and downstream workflow." : undefined);
+  const footerMessage = errors[0] ?? (configChanged ? "Saving a different file, sheet, or row number clears the preview. Check the rows again after saving." : dirty ? "Save changes to use this source in the next steps." : undefined);
 
   const updateDraft = (next: ComparisonDataSource) => {
     setDraft(next);
@@ -38,7 +38,7 @@ export function SourceDrawer({
     if (dirty) {
       requestConfirm({
         title: "Discard unsaved source changes?",
-        description: "Your current source draft will be closed and the last saved version will remain unchanged.",
+        description: "Your changes to this source will be lost. The last saved version is kept.",
         confirmLabel: "Discard changes",
         tone: "danger",
         onConfirm: () => {
@@ -54,8 +54,8 @@ export function SourceDrawer({
 
   const handleDiscard = () => {
     requestConfirm({
-      title: "Discard source draft changes?",
-      description: "This will throw away the current source edits and restore the last saved version.",
+      title: "Discard source changes?",
+      description: "Your changes to this source will be lost and the last saved version will come back.",
       confirmLabel: "Discard changes",
       tone: "danger",
       onConfirm: () => {
@@ -68,7 +68,7 @@ export function SourceDrawer({
   return (
     <BuilderDrawer
       title={editor.mode === "create" ? "Create source" : "Edit source"}
-      description="Choose the workbook section and row boundaries for this comparison source. Draft edits stay local until you save."
+      description="Choose the file, the sheet, and where its data starts. Nothing changes until you save."
       icon={Database}
       open={open}
       dirty={dirty}
@@ -80,7 +80,7 @@ export function SourceDrawer({
       warningMessage={footerMessage}
     >
       <div className="space-y-5">
-        <EditorSection title="Source identity" description="Name the source and choose which uploaded workbook section it should read from.">
+        <EditorSection title="Name and file" description="Name this source and choose the file and sheet to read.">
           <TextInput
             label="Source name"
             help="A friendly name used in rules and reports. This does not rename the original file."
@@ -90,7 +90,7 @@ export function SourceDrawer({
           />
           <SelectInput
             label="File"
-            help="Choose the uploaded workbook or CSV this source will read from."
+            help="Choose the uploaded file for this source."
             value={draft.file_id}
             options={files.map((item) => ({ value: item.id, label: item.name }))}
             onChange={(value) => {
@@ -111,7 +111,7 @@ export function SourceDrawer({
           />
           <SelectInput
             label="Sheet"
-            help="Choose the worksheet tab that contains the rows you want to compare."
+            help="Choose the sheet with the rows you want to compare."
             value={draft.sheet_name}
             options={sheets.map((sheet) => ({ value: sheet.name, label: sheet.hidden ? `${sheet.name} (hidden)` : sheet.name, description: sheet.warnings?.join(" ") }))}
             onChange={(value) => updateDraft({ ...draft, sheet_name: value, selected_row_numbers: [], ignored_row_numbers: [] })}
@@ -119,7 +119,7 @@ export function SourceDrawer({
           />
         </EditorSection>
 
-        <EditorSection title="Row boundaries" description="Set where headers live and where the real data starts.">
+        <EditorSection title="Where the data starts" description="Choose the row with the column names and the first row of data.">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <TextInput
               label="Header row"

@@ -256,7 +256,7 @@ Page custom PageReinstall PageLeaveReinstall
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassiveOrUpdating
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW ClarioApplySkin
 !define MUI_PAGE_HEADER_TEXT "Installation location"
-!define MUI_PAGE_HEADER_SUBTEXT "Choose where Clario's application files will be installed."
+!define MUI_PAGE_HEADER_SUBTEXT "Choose where to install Clario."
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Choose a folder for Clario. Your personal data is stored separately in your Windows account."
 !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Application folder"
 !insertmacro MUI_PAGE_DIRECTORY
@@ -269,7 +269,7 @@ Page custom PageReinstall PageLeaveReinstall
 ; 7. Installation page
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW ClarioApplySkin
 !define MUI_PAGE_HEADER_TEXT "Installing Clario"
-!define MUI_PAGE_HEADER_SUBTEXT "Setup is applying your chosen installation options."
+!define MUI_PAGE_HEADER_SUBTEXT "This may take a minute."
 !insertmacro MUI_PAGE_INSTFILES
 
 ; 8. Finish page
@@ -561,6 +561,15 @@ Function .onInstSuccess
       ${GetOptions} $InstallerArgs "/ARGS" $LaunchArgs
       nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" "$LaunchArgs"
     ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+; An update runs without a window, so reopen the version that is still installed if it fails.
+Function .onInstFailed
+  ${If} $UpdateMode = 1
+  ${AndIf} ${Silent}
+  ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
   ${EndIf}
 FunctionEnd
 

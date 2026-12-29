@@ -46,7 +46,7 @@ export function RuleSuggestionDialog({
             <div className="min-w-0">
               <h2 id="suggested-rules-title" className="text-lg font-semibold text-slate-950">Choose rules to add</h2>
               <p className="mt-1 text-sm leading-6 text-slate-600">
-                Suggested rules use matching field names first, then preview row values when field names differ.
+                Clario suggests rules for fields with the same name first, then for fields with similar values.
               </p>
             </div>
           </div>

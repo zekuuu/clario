@@ -100,7 +100,7 @@ export function UploadFilesPage() {
     const valid = supported.filter((file) => file.size > 0 && file.size <= MAX_FILE_BYTES);
     const problems = [];
     if (supported.length !== list.length) problems.push("Only .xlsx, .xls, and .csv files are accepted.");
-    if (valid.length !== supported.length) problems.push("Files must be between 1 byte and 50 MB.");
+    if (valid.length !== supported.length) problems.push("Files cannot be empty or larger than 50 MB.");
     const room = Math.max(0, 10 - files.length - selected.length);
     if (valid.length > room) problems.push(`Only ${room} more file${room === 1 ? "" : "s"} can be added (10 per session).`);
     setFileError(problems.join(" "));
@@ -192,7 +192,7 @@ export function UploadFilesPage() {
       <PageHeader
         eyebrow="Step 1 of 5"
         title="Choose comparison files"
-        description="Select the local spreadsheets you want to inspect. Clario keeps the files in the active validation session and leaves the originals unchanged."
+        description="Select the spreadsheets you want to compare. Clario works on copies, so your original files are never changed."
       />
       <div className="grid items-start gap-8 pt-8 xl:grid-cols-[320px_minmax(0,1fr)]">
         <section className={`${uploadCardClass} self-start space-y-5`}>
@@ -282,7 +282,7 @@ export function UploadFilesPage() {
           {formError && <p className="mt-3 text-sm text-red-700" role="alert">{formError}</p>}
           <button title="Read the selected files and continue to row setup" disabled={busy} onClick={submit} className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50">
             {busy ? <LoaderCircle className="size-4 animate-spin" /> : null}
-            {busy ? "Inspecting files..." : "Continue to row setup"}
+            {busy ? "Reading files..." : "Continue to row setup"}
           </button>
         </section>
       </div>
@@ -290,7 +290,7 @@ export function UploadFilesPage() {
         <ModalDialog labelledBy="remove-file-title" onClose={() => setPendingRemoval(null)} className="w-full max-w-md rounded-3xl border border-slate-200 bg-panel p-6 shadow-2xl">
           <h2 id="remove-file-title" className="text-lg font-semibold text-slate-950">Remove {pendingRemoval.name}?</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            The file is removed from this session{affectedByPendingRemoval ? `, along with ${affectedByPendingRemoval} rule${affectedByPendingRemoval === 1 ? "" : "s"} that use it` : ""}. The original file on disk is not changed.
+            The file is removed from this session{affectedByPendingRemoval ? `, along with ${affectedByPendingRemoval} rule${affectedByPendingRemoval === 1 ? "" : "s"} that use it` : ""}. Your original file is not changed.
           </p>
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" data-autofocus onClick={() => setPendingRemoval(null)} className="rounded-xl border border-slate-300 bg-panel px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">Cancel</button>

@@ -26,7 +26,7 @@ test("offers earlier ~/.clario sessions once and applies the chosen action", asy
   await dialog.getByRole("button", { name: "Move here" }).click();
   await expect(dialog).toBeHidden();
   expect(posted).toEqual([{ action: "move" }]);
-  await expect(page.getByText("Earlier sessions moved into this installation.")).toBeVisible();
+  await expect(page.getByText("Your earlier sessions were moved here.")).toBeVisible();
 });
 
 test("shows nothing when there is no earlier data", async ({ page }) => {
