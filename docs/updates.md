@@ -2,11 +2,12 @@
 
 ## User controls
 
-Clario checks the public Clario GitHub release list when it opens and every 6 hours while it is open. A newer version is downloaded in the background, with nothing shown, and its signature is verified. When it is ready, one notice appears in the corner without taking focus.
+Clario checks the public Clario GitHub release list when it opens and every 6 hours while it is open, or after 15 minutes when a check fails. A newer version is downloaded in the background, with nothing shown, and its signature is verified. When it is ready, one notice appears in the corner without taking focus.
 
 - On the home screen Clario installs the update and restarts by itself after 30 seconds. **Later** stops this until the next start.
 - Anywhere else, or when fields or rules have not been run yet, Clario waits for **Restart now** so no work is lost.
-- A personal install (**Only me**) updates with no setup window and no administrator prompt. An **All Windows users** install always waits for a click, then Windows asks for permission and a progress bar is shown.
+- A personal install (**Only me**) updates with no administrator prompt. An **All Windows users** install always waits for a click, then Windows asks for permission.
+- Setup asks no questions. It shows a progress bar, closes itself and reopens Clario, usually within a minute.
 - After the restart Clario says whether the update worked. If setup fails, the version that is still installed is reopened.
 
 **Update automatically** in **Settings & updates** turns all of this off. **Check now** still works, and then **Update now** downloads and installs. **Get early versions** includes GitHub pre-releases.

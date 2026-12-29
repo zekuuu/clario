@@ -227,7 +227,8 @@ LRESULT CALLBACK StatusProc(HWND control, UINT message, WPARAM wparam, LPARAM lp
         // File names mean little to most people. The full log stays under "Show details".
         if (!wcsstr(status, L"Windows component")) {
             wchar_t plain[64]{};
-            swprintf_s(plain, L"%s %d%%", progress.removing ? L"Removing\x2026" : L"Installing\x2026", std::max(progress.percent, 0));
+            if (progress.percent >= 100) wcscpy_s(plain, L"Done");
+            else swprintf_s(plain, L"%s %d%%", progress.removing ? L"Removing\x2026" : L"Installing\x2026", std::max(progress.percent, 0));
             return DefSubclassProc(control, message, wparam, reinterpret_cast<LPARAM>(plain));
         }
     }
@@ -509,7 +510,15 @@ extern "C" void __cdecl Apply(HWND parent, int, wchar_t*, void*, void*) {
         if (darkSmallIcon) SendMessageW(wizard, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(darkSmallIcon));
         headerFont = CreateFontW(-Scale(wizard, 19), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-        SendMessageW(GetDlgItem(wizard, 1037), WM_SETFONT, reinterpret_cast<WPARAM>(headerFont), TRUE);
+        HWND title = GetDlgItem(wizard, 1037);
+        SendMessageW(title, WM_SETFONT, reinterpret_cast<WPARAM>(headerFont), TRUE);
+        // The larger font needs more height than NSIS gives the title, or letters such as "g" are cut off.
+        RECT titleBounds{};
+        GetWindowRect(title, &titleBounds);
+        MapWindowPoints(nullptr, wizard, reinterpret_cast<POINT*>(&titleBounds), 2);
+        const int extra = Scale(wizard, 5);
+        SetWindowPos(title, nullptr, titleBounds.left, titleBounds.top - extra, titleBounds.right - titleBounds.left,
+            titleBounds.bottom - titleBounds.top + extra, SWP_NOZORDER | SWP_NOACTIVATE);
         SetTimer(wizard, themeTimer, 100, nullptr);
     }
     StyleNavigation();

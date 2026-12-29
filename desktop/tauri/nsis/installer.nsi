@@ -564,10 +564,10 @@ Function .onInstSuccess
   ${EndIf}
 FunctionEnd
 
-; An update runs without a window, so reopen the version that is still installed if it fails.
+; An update closes Clario first, so reopen the version that is still installed if it fails.
 Function .onInstFailed
   ${If} $UpdateMode = 1
-  ${AndIf} ${Silent}
+  ${AndIf} $PassiveMode = 1
   ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
     nsis_tauri_utils::RunAsUser "$INSTDIR\${MAINBINARYNAME}.exe" ""
   ${EndIf}

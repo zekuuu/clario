@@ -18,6 +18,8 @@ const installingKey = "clario:updates:installing";
 const failedKey = "clario:updates:failed";
 const lastCheckedKey = "clario:updates:last-checked";
 const AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+/** The first check can run before the network is up. */
+const RETRY_INTERVAL_MS = 15 * 60 * 1000;
 const RESTART_DELAY_MS = 30_000;
 /** A check often answers in a blink, which reads as "nothing happened". */
 const MIN_CHECK_MS = 900;
@@ -199,9 +201,9 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup, idle }: {
   const canRecheck = !open && !update && !busy;
   useEffect(() => {
     if (!autoCheck || !installedApp || !canRecheck) return undefined;
-    const timer = window.setInterval(() => void check(previews, true), AUTO_CHECK_INTERVAL_MS);
+    const timer = window.setInterval(() => void check(previews, true), error ? RETRY_INTERVAL_MS : AUTO_CHECK_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [autoCheck, canRecheck, previews, check]);
+  }, [autoCheck, canRecheck, previews, check, error]);
 
   const restartsAlone = phase === "ready" && idle && !hasUnsavedSetup && !open && !error && update?.personal === true && update.version !== dismissedVersion && !failedBefore(update.version);
   const readyVersion = update?.version;
@@ -233,8 +235,8 @@ export function DesktopSettings({ collapsed, hasUnsavedSetup, idle }: {
         <div className="mb-2 flex justify-between text-xs text-slate-600"><span>{percent === 100 ? "Checking the download…" : "Downloading update…"}</span><span className="tabular-nums">{(progress.downloaded / 1024 / 1024).toFixed(1)} of {megabytes(total)}</span></div>
         <progress aria-label="Update download progress" max={100} value={percent} className="block h-2 w-full appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-slate-200 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-brand [&::-webkit-progress-value]:transition-[inline-size] [&::-webkit-progress-value]:duration-200" />
       </div>}
-      {phase === "ready" && <p className="mt-2 text-xs leading-5 text-slate-700">{hasUnsavedSetup ? "Restarting now loses the fields and rules you have not run yet. Saved sessions and reports are kept." : restartsAlone ? "Clario will restart in less than a minute to finish the update." : "Restart Clario to finish the update. It only takes a moment."}</p>}
-      {phase === "installing" && <p className="mt-2 text-xs leading-5 text-slate-600">Installing. Clario will close and open again by itself.</p>}
+      {phase === "ready" && <p className="mt-2 text-xs leading-5 text-slate-700">{hasUnsavedSetup ? "Restarting now loses the fields and rules you have not run yet. Saved sessions and reports are kept." : restartsAlone ? "Clario will restart in less than a minute to finish the update." : "Restart Clario to finish the update. It takes about a minute."}</p>}
+      {phase === "installing" && <p className="mt-2 text-xs leading-5 text-slate-600">Installing. Clario will close and open again by itself. This can take a minute.</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {phase === "available" && <><Button size="sm" onClick={() => void download(update, true)}><ArrowDownToLine aria-hidden="true" className="size-4" /> Update now</Button><Button variant="ghost" size="sm" onClick={dismiss}>Later</Button></>}
         {phase === "downloading" && <Button variant="outline" size="sm" onClick={() => void action("cancel_update_download")}>Cancel</Button>}

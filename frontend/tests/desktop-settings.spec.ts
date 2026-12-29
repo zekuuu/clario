@@ -77,7 +77,8 @@ test("a version released while Clario is open is found by the next automatic che
   await page.clock.runFor("06:00:01");
   await expect.poll(async () => (await commands(page)).length).toBe(2);
   await expect(page.getByText("Clario 9.9.9")).toHaveCount(0);
-  await page.clock.runFor("06:00:01");
+  // A check that failed is tried again sooner.
+  await page.clock.runFor("15:01");
   await expect(page.getByText("Clario 9.9.9 is ready")).toBeVisible();
   // A downloaded update is not checked again, which would drop it.
   await page.clock.runFor("12:00:01");
