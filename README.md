@@ -38,6 +38,7 @@ A desktop application for comparing, validating, and auditing spreadsheet data t
 - [Clario](#clario)
     - [The Modern Workspace for Spreadsheet Validation](#the-modern-workspace-for-spreadsheet-validation)
 - [Why Clario](#why-clario)
+  - [The Story Behind Clario](#the-story-behind-clario)
 - [Download](#download)
 - [What it does](#what-it-does)
 - [Features](#features)
@@ -61,6 +62,16 @@ A desktop application for comparing, validating, and auditing spreadsheet data t
 Your approved list says 24. The supplier's quote says 42. Clario finds that row for you.
 
 Clario is a Windows app that compares spreadsheets row by row and marks what is different. Everything runs on your PC.
+
+## The Story Behind Clario
+
+Clario started when I was helping my mother check procurement documents. The spreadsheets contained hundreds of entries typed in by hand, and each file had its own layout. Before we could check a single quantity or price, we had to figure out which columns matched.
+
+At first, I used ChatGPT to compare the files and flag discrepancies. When the next set of documents came along, I found myself explaining the same checks all over again.
+
+I wanted my mother to be able to run those checks herself, so I built a desktop app that could do the comparisons locally on her computer.
+
+That first procurement tool grew into Clario. Today, you can use it to compare other kinds of spreadsheets, revisit a saved session and export a PDF report showing exactly where the values differ.
 
 ---
 
