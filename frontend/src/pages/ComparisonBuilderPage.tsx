@@ -6,6 +6,7 @@ import { StatusBadge } from "../components/common/StatusBadge";
 import { PageHeader } from "../components/layout/PageHeader";
 import { BuilderStepper, type BuilderStep } from "../components/validation/BuilderStepper";
 import { RowSelectionTable } from "../components/validation/RowSelectionTable";
+import { useRestoreSourcePreviews } from "../features/files/useRestoreSourcePreviews";
 import { useWorkflow } from "../features/files/WorkflowContext";
 import { checkBackendHealth } from "../services/apiClient";
 import { previewDataSource } from "../services/fileApi";
@@ -63,6 +64,8 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
     setDataSources((current) => (current.length ? current : scaffoldSources(files)));
   }, [files, dataSources.length, setDataSources]);
 
+  const loadingPreviews = useRestoreSourcePreviews();
+
   const fieldsBySource = useMemo(() => Object.fromEntries(dataSources.map((source) => [source.id, source.fields])), [dataSources]);
 
   // Advisory warnings are shown; blocking ones also disable Run (same checks the backend enforces).
@@ -75,7 +78,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
     };
     for (const source of dataSources) {
       if (!source.row_setup_confirmed) block(`${source.name} needs its header and first data row confirmed in Row setup.`);
-      if (!sourcePreviews[source.id]) items.push(`${source.name} has no row preview yet.`);
+      if (!sourcePreviews[source.id] && !loadingPreviews.has(source.id)) items.push(`${source.name} has no row preview yet.`);
       if (!source.selected_row_numbers.length) block(`${source.name} has zero selected rows.`);
       if (!source.fields.length) block(`${source.name} has no fields.`);
     }
@@ -84,7 +87,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
       if (!ruleIsRunnable(rule)) block(`${rule.rule_name} is incomplete.`);
     }
     return { warnings: items, blockingCount: blocking };
-  }, [dataSources, rules, sourcePreviews]);
+  }, [dataSources, loadingPreviews, rules, sourcePreviews]);
 
   const enabledRules = rules.filter((rule) => rule.enabled);
   const canRun = isValidPreset(preset) && dataSources.length > 0 && enabledRules.length > 0 && blockingCount === 0;
@@ -299,7 +302,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 gap-y-1">
                           <h2 className="truncate text-base font-semibold text-slate-950">{source.name}</h2>
-                          {preview ? <StatusBadge tone="success">Preview ready</StatusBadge> : <StatusBadge tone="warning">Needs preview</StatusBadge>}
+                          {preview ? <StatusBadge tone="success">Preview ready</StatusBadge> : loadingPreviews.has(source.id) ? <StatusBadge>Loading rows</StatusBadge> : <StatusBadge tone="warning">Needs preview</StatusBadge>}
                         </div>
                         <p className="mt-1 truncate text-sm text-slate-500">{source.file_name ?? "No file"} / {source.sheet_name || "No sheet"}</p>
                       </div>
@@ -354,9 +357,9 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <h2 className="font-semibold">{source.name}</h2>
-                        <p className="mt-1 text-sm text-slate-500">Preview rows before selecting data rows.</p>
+                        <p className="mt-1 text-sm text-slate-500">{loadingPreviews.has(source.id) ? "Loading rows..." : "Preview rows before selecting data rows."}</p>
                       </div>
-                      <button title="Load the rows so you can choose which to use" onClick={() => refreshPreview(source)} className={secondaryButtonClass}>
+                      <button title="Load the rows so you can choose which to use" onClick={() => refreshPreview(source)} disabled={loadingPreviews.has(source.id)} className={secondaryButtonClass}>
                         Preview rows
                       </button>
                     </div>
@@ -454,7 +457,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                       </button>
                     </div>
                   </div>
-                  {!preview ? <p className="mt-4 text-sm text-slate-500">Preview this source before adding fields.</p> : null}
+                  {!preview ? <p className="mt-4 text-sm text-slate-500">{loadingPreviews.has(source.id) ? "Loading rows..." : "Preview this source before adding fields."}</p> : null}
                   {source.fields.length ? (
                     <ul className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
                       {source.fields.map((field) => {
