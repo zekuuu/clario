@@ -381,3 +381,52 @@ test("session draft keeps previously uploaded files when adding a new local file
   await expect(page).toHaveURL(/\/mapping/);
   expect(requests).toEqual(["upload", `persist:${newUploadedFile.id}`]);
 });
+
+for (const firstPage of ["Comparison builder", "Row setup"]) {
+  test(`a reopened session loads its rows and keeps the ones chosen by hand, starting from ${firstPage}`, async ({ page }) => {
+    await mockBackend(page);
+    const dataSources = uploadedFiles.map((file, index) => ({
+      id: `source-${index}`,
+      name: `Source ${index + 1}`,
+      file_id: file.id,
+      file_name: file.name,
+      sheet_name: "Sheet1",
+      header_row: 1,
+      first_data_row: 2,
+      // Detection finds rows 2 and 3. Row 2 was excluded by hand before the session was saved.
+      selected_row_numbers: [3],
+      ignored_row_numbers: [1],
+      row_selection_mode: "manual_include",
+      row_setup_confirmed: true,
+      fields: [{ id: `field-${index}`, data_source_id: `source-${index}`, field_name: "Quantity", field_type: "number", column_letter: "B", original_header_label: "Quantity", required: false, normalization: {} }],
+    }));
+    const rules = [{ id: "rule-1", rule_name: "Quantity comparison", rule_type: "compare_values", enabled: true, left_data_source_id: "source-0", left_field_id: "field-0", right_data_source_id: "source-1", right_field_id: "field-1", strictness: "normalized_exact", severity: "high", match_strategy: "by_row_order", left_match_field_ids: [], right_match_field_ids: [] }];
+
+    await page.route(/\/api\/v1\/validation\/recent$/, (route) => route.fulfill({
+      json: [{ id: "session-saved", project_name: "Saved check", mode: "custom_comparison_builder", file_names: uploadedFiles.map((file) => file.name), discrepancy_count: 0, created_at: "2026-01-01T00:00:00Z", can_continue_setup: true }],
+    }));
+    await page.route(/\/api\/v1\/validation\/sessions\/session-saved$/, (route) => route.fulfill({
+      json: { result: { ...validationResult(), id: "session-saved", data_sources: dataSources }, request: { project_name: "Saved check", preset: "custom_comparison_builder", data_sources: dataSources, rules }, files: uploadedFiles },
+    }));
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open session" }).first().click();
+    await expect(page).toHaveURL(/\/results/);
+
+    await page.getByRole("link", { name: firstPage }).first().click();
+    if (firstPage === "Row setup") {
+      await expect(page.getByText("Looks right").first()).toBeVisible();
+      await page.getByRole("link", { name: "Comparison builder" }).first().click();
+    }
+    await expect(page.getByText("Preview ready")).toHaveCount(2);
+
+    await page.getByRole("button", { name: /^Review & Run/ }).click();
+    await expect(page.getByText("Setup is ready to validate.")).toBeVisible();
+    await expect(page.getByText("has no row preview yet")).toHaveCount(0);
+
+    const run = page.waitForRequest(/\/api\/v1\/validation\/run$/);
+    await page.getByRole("button", { name: /Run validation|Re-run/ }).last().click();
+    const sent = (await run).postDataJSON() as { data_sources: ComparisonDataSource[] };
+    expect(sent.data_sources.map((source) => source.selected_row_numbers)).toEqual([[3], [3]]);
+  });
+}
