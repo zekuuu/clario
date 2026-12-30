@@ -4,7 +4,7 @@ Please open an issue to discuss a change before sending a large pull request. Bu
 
 ## Set up
 
-Follow **Getting Started** in the [README](README.md): Windows, Python 3.12–3.14, Node.js 20–24 and the Rust toolchain for Tauri.
+Follow [docs/development.md](docs/development.md): Windows, Python 3.12–3.14, Node.js 20–24 and the Rust toolchain for Tauri.
 
 ## Before you open a pull request
 

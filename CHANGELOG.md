@@ -3,6 +3,20 @@
 All notable changes to Clario are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-29
+
+### Added
+
+- The results page marks the exact words or numbers that differ in yellow.
+
+### Changed
+
+- The explanation of each discrepancy is always visible. It used to be cut off at the normal window size.
+- Fields and rules are compact lists, so more of them fit on the screen. Labels only show what is unusual, such as "Required" or "Off".
+- The export page starts with one sentence about the result instead of repeating its numbers.
+- A calmer look: fewer boxes, two corner sizes, and shadows only on things that float.
+- The README is shorter and starts with what Clario does. Developer instructions moved to `docs/development.md`.
+
 ## [1.0.1] - 2026-12-29
 
 ### Changed
