@@ -3,6 +3,13 @@
 All notable changes to Clario are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-30
+
+### Fixed
+
+- Reopening a saved session no longer says that its files have no row preview. Clario loads the rows by itself.
+- Opening Row setup in a reopened session keeps the rows you chose. It used to select the detected rows again without telling you.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added
