@@ -1,6 +1,6 @@
 [package]
 name = "clario"
-version = "1.1.0"
+version = "1.1.1"
 description = "Local-first spreadsheet validation desktop shell for Clario"
 license = "LicenseRef-Proprietary"
 repository = "https://github.com/zekuuu/clario"
