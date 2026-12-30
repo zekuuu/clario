@@ -4,7 +4,7 @@
 
 Tauri hosts a Vite-built React single-page application. Pages compose reusable components; feature logic belongs under `frontend/src/features`, network calls under `services`, and cross-page types under `types`. Core validation must never run in React.
 
-In release builds the Tauri shell launches the PyInstaller-built backend as a sidecar (`desktop/tauri/src/lib.rs`), shows the window immediately with a startup screen until `/health` answers, and kills the process tree on exit. The backend is started with `--parent-pid` and exits if the shell dies. In development `run-dev.ps1` runs the backend with `--reload` instead.
+In release builds the Tauri shell launches the PyInstaller-built backend as a sidecar (`desktop/tauri/src/lib.rs`), shows the window immediately with a startup screen until `/health` answers, and starts the backend with `--parent-pid`, so it exits together with the shell and removes its unpacked files. In development `run-dev.ps1` runs the backend with `--reload` instead.
 
 Tauri starts with only `core:default` permissions and a local custom command for the per-launch backend credential. The content security policy permits the packaged UI and the loopback backend. File-system or dialog permissions should be added only when a concrete workflow requires them.
 
