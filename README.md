@@ -12,7 +12,7 @@ Clario is a Windows app that compares spreadsheets row by row and marks what is 
 
 ## Download
 
-**[Download Clario v1.1.0 for Windows (x64)](https://github.com/zekuuu/clario/releases/download/v1.1.0/Clario_1.1.0_x64-setup.exe)**, or see [what changed](https://github.com/zekuuu/clario/releases/tag/v1.1.0) and [all versions](https://github.com/zekuuu/clario/releases).
+**[Download Clario v1.1.1 for Windows (x64)](https://github.com/zekuuu/clario/releases/download/v1.1.1/Clario_1.1.1_x64-setup.exe)**, or see [what changed](https://github.com/zekuuu/clario/releases/tag/v1.1.1) and [all versions](https://github.com/zekuuu/clario/releases).
 
 Run the setup and choose **Only me** or **All Windows users**.
 
