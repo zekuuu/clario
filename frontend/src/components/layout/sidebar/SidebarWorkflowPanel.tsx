@@ -67,7 +67,7 @@ export function SidebarWorkflowPanel({ collapsed, library, activeSession, active
         </div>
       </div>
       <nav aria-label="Workflow navigation" className={`flex-1 overflow-y-auto overflow-x-hidden ${collapsed ? "px-2 py-1" : "px-3 py-1"}`}>
-        <div className={`overflow-hidden whitespace-nowrap text-xs font-bold uppercase tracking-[0.16em] text-slate-500 transition-all duration-200 ${collapsed ? "mb-0 h-0 px-0 opacity-0" : "mb-1.5 h-4 px-3 opacity-100"}`}>
+        <div className={`overflow-hidden whitespace-nowrap text-xs font-semibold text-slate-500 transition-all duration-200 ${collapsed ? "mb-0 h-0 px-0 opacity-0" : "mb-1.5 h-4 px-3 opacity-100"}`}>
           Review workflow
         </div>
         <ol className="space-y-1">

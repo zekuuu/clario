@@ -93,7 +93,6 @@ export function RuleDrawer({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SelectInput
               label="Severity"
-              help="Controls how important this discrepancy appears in results."
               value={draft.severity}
               options={(Object.keys(severityLabels) as Severity[]).map((value) => ({ value, label: severityLabels[value] }))}
               onChange={(value) => setDraft({ ...draft, severity: value as Severity })}
@@ -107,7 +106,7 @@ export function RuleDrawer({
           </div>
         </EditorSection>
 
-        <EditorSection title="What to check" description="Choose what this rule checks for.">
+        <EditorSection title="What to check">
           <SelectInput
             label="Rule type"
             help="Choose what this rule checks for."
@@ -121,7 +120,6 @@ export function RuleDrawer({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SelectInput
               label="Source"
-              help="The value you trust to be correct."
               value={draft.left_data_source_id ?? ""}
               options={sources.map((source) => ({ value: source.id, label: source.name }))}
               onChange={(value) => {
@@ -145,7 +143,6 @@ export function RuleDrawer({
             />
             <SelectInput
               label="Field"
-              help="The value you trust to be correct."
               value={draft.left_field_id ?? ""}
               options={leftFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
               onChange={(value) => setDraft({ ...draft, left_field_id: value })}
@@ -158,7 +155,6 @@ export function RuleDrawer({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <SelectInput
                 label="Source"
-                help="The value being checked against the expected value."
                 value={draft.right_data_source_id ?? ""}
                 options={sources.map((source) => ({ value: source.id, label: source.name }))}
                 onChange={(value) => {
@@ -174,7 +170,6 @@ export function RuleDrawer({
               />
               <SelectInput
                 label="Field"
-                help="The value being checked against the expected value."
                 value={draft.right_field_id ?? ""}
                 options={rightFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
                 onChange={(value) => setDraft({ ...draft, right_field_id: value })}
@@ -188,7 +183,6 @@ export function RuleDrawer({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <SelectInput
                 label="First value"
-                help="The value you trust to be correct."
                 value={draft.formula_settings?.operand_field_ids[0] ?? ""}
                 options={formulaFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
                 onChange={(value) => updateFormula({
@@ -210,7 +204,6 @@ export function RuleDrawer({
               />
               <SelectInput
                 label="Second value"
-                help="The value you trust to be correct."
                 value={draft.formula_settings?.operand_field_ids[1] ?? ""}
                 options={formulaFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
                 onChange={(value) => updateFormula({
@@ -221,7 +214,6 @@ export function RuleDrawer({
               />
               <SelectInput
                 label="Actual result field"
-                help="The value being checked against the expected value."
                 value={draft.formula_settings?.result_field_id ?? ""}
                 options={formulaFields.map((field) => ({ value: field.id, label: fieldLabel(field) }))}
                 onChange={(value) => updateFormula({
@@ -234,7 +226,7 @@ export function RuleDrawer({
           </EditorSection>
         ) : null}
 
-        <EditorSection title="How to compare" description="Choose how rows are paired and how closely values must match.">
+        <EditorSection title="How to compare">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SelectInput
               label="Match rows by"
@@ -245,7 +237,6 @@ export function RuleDrawer({
             />
             <SelectInput
               label="How closely values must match"
-              help="How closely the two values must match."
               value={draft.strictness}
               options={(Object.keys(strictnessLabels) as RuleStrictness[]).map((value) => ({ value, label: strictnessLabels[value] }))}
               onChange={(value) => setDraft({ ...draft, strictness: value as RuleStrictness })}

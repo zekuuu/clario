@@ -32,13 +32,14 @@ export function Logo({ className = "size-7 object-contain" }: { className?: stri
 
 function AppShellContent() {
   const [collapsed, setCollapsed] = useState(false);
-  const [sidebarView, setSidebarView] = useState<SidebarView>("sessions");
   const [openingSessionId, setOpeningSessionId] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { sessionId, projectName, setProjectName, preset, files, result, setResult, hasUnsavedSetup } = useWorkflow();
+  // A reload keeps the open result, so the sidebar has to start with it too.
+  const [sidebarView, setSidebarView] = useState<SidebarView>(result ? "workflow" : "sessions");
   const { clearWorkflowState, loadSession } = useSessionActions();
 
   const activeSessionId = result?.id || sessionId;
@@ -209,7 +210,6 @@ function AppShellContent() {
                 <p className="truncate text-lg font-semibold text-slate-950">{result.project_name}</p>
                 <p className="text-xs text-slate-500">Last run {new Date(result.created_at).toLocaleDateString()}</p>
               </div>
-              <span className="ml-auto text-xs font-medium text-emerald-700">Active session</span>
             </div>
           ) : null}
           <div key={location.pathname} className="app-route-fade">

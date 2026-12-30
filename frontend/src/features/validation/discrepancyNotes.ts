@@ -133,7 +133,7 @@ function compareValueNote(item: RuleDiscrepancy): SmartNote {
 
     return {
       title: "Text does not match",
-      detail: `Review wording, units, model details, or spelling in ${actualField}. Use the trusted ${expectedField} value if this row should match exactly.`,
+      detail: `Compare the marked words in ${expectedField} and ${actualField}.`,
     };
   }
 

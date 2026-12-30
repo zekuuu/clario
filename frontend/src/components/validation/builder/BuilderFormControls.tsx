@@ -2,12 +2,12 @@ import { useId } from "react";
 import { FieldLabel } from "../../forms/FieldLabel";
 import { SelectField } from "../../forms/SelectField";
 
-export function EditorSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+export function EditorSection({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-slate-200 bg-panel p-5 shadow-sm">
+    <section className="rounded-3xl border border-slate-200 bg-panel p-5">
       <div className="mb-4">
         <h3 className="text-sm font-semibold text-slate-950">{title}</h3>
-        <p className="mt-1 text-sm text-slate-500">{description}</p>
+        {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
       </div>
       <div className="space-y-4">{children}</div>
     </section>
@@ -58,7 +58,7 @@ export function SelectInput({
   error,
 }: {
   label: string;
-  help: string;
+  help?: string;
   value: string;
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
@@ -77,7 +77,7 @@ export function SelectInput({
         options={[{ value: "", label: "Select an option", description: help }, ...options]}
         className={`${error ? "[&_button]:border-red-300 [&_button]:bg-red-50 [&_button]:text-slate-900" : ""}`}
       />
-      <p className={`mt-2 text-sm ${error ? "text-red-700" : "text-slate-500"}`}>{error ?? help}</p>
+      {error ?? help ? <p className={`mt-2 text-sm ${error ? "text-red-700" : "text-slate-500"}`}>{error ?? help}</p> : null}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { useWorkflow } from "../features/files/WorkflowContext";
 import { checkBackendHealth } from "../services/apiClient";
 import { runValidation } from "../services/validationApi";
 import { compareDiscrepancies, compareRuleSummaries, plural, ruleLabels, severityPillClass, severityText, smartNoteFor } from "../features/validation/discrepancyNotes";
+import { diffValues } from "../features/validation/valueDiff";
 import { LocationCell, ValueCell } from "../components/validation/results/ResultCells";
 
 
@@ -24,7 +25,11 @@ export function ValidationResultsPage() {
   const filtered = useMemo(() => {
     const needle = query.toLowerCase();
     return (result?.discrepancies ?? [])
-      .map((item) => ({ item, note: smartNoteFor(item) }))
+      .map((item) => ({
+        item,
+        note: smartNoteFor(item),
+        diff: item.rule_type === "compare_values" && item.expected_value && item.actual_value ? diffValues(item.expected_value.trim(), item.actual_value.trim()) : null,
+      }))
       .filter(({ item, note }) => {
         if (severity !== "all" && item.severity !== severity) return false;
         const haystack = `${item.rule_name} ${item.expected_value ?? ""} ${item.actual_value ?? ""} ${item.notes ?? ""} ${item.suggested_correction ?? ""} ${note.title} ${note.detail}`.toLowerCase();
@@ -72,7 +77,7 @@ export function ValidationResultsPage() {
   if (!result) {
     return (
       <div>
-        <PageHeader eyebrow="Step 4 of 5" title="Review rule results" description="Run validation in the comparison builder to see results here." />
+        <PageHeader title="Review rule results" description="Run validation in the comparison builder to see results here." />
         <div className="pt-8">
           <EmptyState icon={FileSearch} title="No validation result" description="Set up sources, fields, and rules, then run validation." action={<Link to="/builder" className={emptyStateLinkClass}>Go to Comparison builder</Link>} />
         </div>
@@ -83,7 +88,6 @@ export function ValidationResultsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Step 4 of 5"
         title="Review discrepancies"
         description={`${plural(result.discrepancies.length, "discrepancy", "discrepancies")} across ${plural(result.total_selected_rows, "selected row")}. Each discrepancy shows its file, sheet, row, field, and rule.`}
         action={(
@@ -92,14 +96,14 @@ export function ValidationResultsPage() {
               type="button"
               onClick={rerunValidation}
               disabled={rerunBusy || !canRerun}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-panel px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.99]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-panel px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.99]"
             >
               {rerunBusy ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
               {rerunBusy ? "Re-running..." : "Re-run validation"}
             </button>
             <Link
               to="/reports"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 active:scale-[0.99]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 active:scale-[0.99]"
             >
               <FileDown className="size-4" />
               Export report
@@ -125,26 +129,22 @@ export function ValidationResultsPage() {
         ))}
       </div>
 
-      <div className="grid items-start gap-5 pt-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="h-fit self-start rounded-2xl border border-slate-200 bg-panel p-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">Discrepancies by rule</h2>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{result.rule_summaries.length}</span>
-          </div>
-          <div className="mt-3 max-h-[calc(100dvh-18rem)] space-y-2 overflow-y-auto pr-1">
+      <div className="grid items-start gap-6 pt-5 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <aside className="self-start">
+          <h2 className="text-sm font-semibold">Discrepancies by rule</h2>
+          <ul className="mt-2 max-h-[calc(100dvh-16rem)] divide-y divide-slate-200 overflow-y-auto border-y border-slate-200">
             {sortedRuleSummaries.map((rule) => (
-              <div key={rule.rule_id} className="rounded-xl border border-slate-200 bg-panel px-3 py-2.5 shadow-sm shadow-slate-200/40">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 text-sm font-semibold leading-5">{rule.rule_name}</p>
-                  <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{rule.discrepancy_count}</span>
+              <li key={rule.rule_id} className="flex items-baseline justify-between gap-3 py-2 pr-1">
+                <div className="min-w-0">
+                  <p className={`text-sm leading-5 ${rule.discrepancy_count ? "font-medium text-slate-900" : "text-slate-500"}`}>{rule.rule_name}</p>
+                  <p className="text-xs text-slate-500">
+                    {severityText[rule.severity] ?? rule.severity}{rule.rule_type === "compare_values" ? "" : `, ${ruleLabels[rule.rule_type].toLowerCase()}`}
+                  </p>
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs leading-5 text-slate-500">{ruleLabels[rule.rule_type]}</span>
-                  <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold leading-4 ${severityPillClass(rule.severity)}`}>{severityText[rule.severity] ?? rule.severity}</span>
-                </div>
-              </div>
+                <span className={`shrink-0 text-sm tabular-nums ${rule.discrepancy_count ? "font-semibold text-slate-900" : "text-slate-500"}`}>{rule.discrepancy_count}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </aside>
 
         <section className="min-w-0">
@@ -196,48 +196,42 @@ export function ValidationResultsPage() {
               </div>
             ) : (
               <div className={`max-h-[calc(100dvh-14rem)] overflow-auto rounded-2xl transition duration-300 ${rerunVisualState === "loading" ? "opacity-65" : ""}`}>
-                <table className="w-full min-w-[820px] table-fixed text-left text-sm">
+                <table className="w-full min-w-[640px] table-fixed text-left text-sm">
                   <colgroup>
                     <col className="w-[150px]" />
-                    <col className="w-[84px]" />
                     <col />
                     <col />
-                    <col className="w-[150px]" />
-                    <col className="w-[190px]" />
+                    <col className="w-[128px]" />
                   </colgroup>
                   <thead className="sticky top-0 z-10 bg-slate-100 text-xs text-slate-600">
                     <tr>
-                      <th scope="col" className="p-3">Rule</th>
-                      <th scope="col" className="p-3">Severity</th>
-                      <th scope="col" className="p-3">Expected</th>
-                      <th scope="col" className="p-3">Actual</th>
-                      <th scope="col" className="p-3">Rows</th>
-                      <th scope="col" className="p-3">Notes</th>
+                      <th scope="col" className="px-3 py-2.5">Rule</th>
+                      <th scope="col" className="px-3 py-2.5">Expected</th>
+                      <th scope="col" className="px-3 py-2.5">Actual</th>
+                      <th scope="col" className="px-3 py-2.5">Rows</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {filtered.map(({ item, note }, index) => (
-                      <tr key={`${item.rule_id}-${item.left_row_number ?? "x"}-${item.right_row_number ?? "x"}-${index}`} className="border-t border-slate-100 align-top first:border-t-0">
-                        <td className="p-3">
-                          <p className="font-semibold leading-5">{item.rule_name}</p>
-                          <p className="mt-1 text-xs text-slate-500">{item.left_field_name ?? item.right_field_name ?? ruleLabels[item.rule_type]}</p>
+                  {filtered.map(({ item, note, diff }, index) => (
+                    <tbody key={`${item.rule_id}-${item.left_row_number ?? "x"}-${item.right_row_number ?? "x"}-${index}`} className="border-t border-slate-200 align-top">
+                      <tr>
+                        <td rowSpan={2} className="px-3 py-3">
+                          <p className="font-medium leading-5">{item.rule_name}</p>
+                          <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${severityPillClass(item.severity)}`}>{severityText[item.severity] ?? item.severity}</span>
                         </td>
-                        <td className="p-3">
-                          <span className={`rounded-full px-2 py-1 text-xs font-semibold ${severityPillClass(item.severity)}`}>{severityText[item.severity] ?? item.severity}</span>
-                        </td>
-                        <td className="p-3"><ValueCell value={item.expected_value} /></td>
-                        <td className="p-3"><ValueCell value={item.actual_value} /></td>
-                        <td className="space-y-1 p-3 text-xs text-slate-600">
+                        <td className="px-3 pb-1 pt-3 text-base leading-6"><ValueCell value={item.expected_value} parts={diff?.expected} /></td>
+                        <td className="px-3 pb-1 pt-3 text-base leading-6"><ValueCell value={item.actual_value} parts={diff?.actual} /></td>
+                        <td className="space-y-0.5 px-3 pb-1 pt-3 text-xs text-slate-600">
                           <LocationCell label="Expected" fileName={item.left_file_name} rowNumber={item.left_row_number} sheetName={item.left_sheet_name} />
                           <LocationCell label="Actual" fileName={item.right_file_name} rowNumber={item.right_row_number} sheetName={item.right_sheet_name} />
                         </td>
-                        <td className="break-words p-3 text-slate-600">
-                          <p className="font-semibold text-slate-900">{note.title}</p>
-                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500" title={note.detail}>{note.detail}</p>
+                      </tr>
+                      <tr>
+                        <td colSpan={3} className="break-words px-3 pb-3 text-xs leading-5 text-slate-600">
+                          <span className="font-semibold text-slate-800">{note.title}.</span> {note.detail}
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
+                    </tbody>
+                  ))}
                 </table>
                 {!filtered.length && <p className="p-8 text-center text-sm text-slate-500">No discrepancies match your search or filter.</p>}
               </div>

@@ -4,9 +4,9 @@ import { createPortal } from "react-dom";
 import { StatusBadge } from "../../common/StatusBadge";
 import { ModalDialog } from "../../common/ModalDialog";
 import type { ComparisonDataSource, ComparisonRule } from "../../../types/validation.types";
-import { ruleSuggestionKey, severityLabels } from "../../../features/validation/builderModel";
+import { ruleHowLabel, ruleSuggestionKey, severityLabels } from "../../../features/validation/builderModel";
 import { primaryButtonClass, secondaryButtonClass } from "./builderStyles";
-import { RuleMetaChips, RuleSourceMap } from "./RuleSummaryParts";
+import { RuleFieldLine } from "./RuleSummaryParts";
 
 export function RuleSuggestionDialog({
   suggestions,
@@ -94,8 +94,8 @@ export function RuleSuggestionDialog({
                       <StatusBadge tone={rule.severity === "high" ? "warning" : "neutral"}>{severityLabels[rule.severity]}</StatusBadge>
                       {isDuplicate ? <StatusBadge tone="neutral">Already added</StatusBadge> : null}
                     </span>
-                    <RuleSourceMap left={left} right={right} leftField={leftField} rightField={rightField} />
-                    <RuleMetaChips rule={rule} />
+                    <RuleFieldLine left={left} right={right} leftField={leftField} rightField={rightField} showSources={sources.length > 2} />
+                    <p className="mt-0.5 text-xs text-slate-500">{ruleHowLabel(rule)}</p>
                   </div>
                 </label>
               );

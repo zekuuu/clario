@@ -26,7 +26,7 @@ function sessionNameFromFile(fileName: string) {
   return `${base || DEFAULT_SESSION_NAME} - ${date}`.slice(0, 160);
 }
 const requiredBadgeClass = "rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold leading-5 text-amber-700";
-const uploadCardClass = "rounded-2xl border border-slate-200 bg-panel p-5 shadow-sm";
+const uploadCardClass = "rounded-2xl border border-slate-200 bg-panel p-5";
 
 function formatFileSize(size: number) {
   if (!size) return "0 KB";
@@ -191,7 +191,6 @@ export function UploadFilesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Step 1 of 5"
         title="Choose comparison files"
         description="Select the spreadsheets you want to compare. Clario works on copies, so your original files are never changed."
       />
@@ -269,7 +268,7 @@ export function UploadFilesPage() {
 
           {files.length > 0 && (
             <div className="mt-4 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Uploaded in this session</p>
+              <p className="text-xs font-semibold text-slate-500">Uploaded in this session</p>
               {files.map((file) => (
                 <div key={file.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-panel p-3">
                   <FileSpreadsheet className="size-5 shrink-0 text-emerald-700" />
