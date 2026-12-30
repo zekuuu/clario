@@ -2,10 +2,11 @@ import { CheckCircle2, ChevronDown, ChevronRight, FileSpreadsheet, LoaderCircle,
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SelectField } from "../components/forms/SelectField";
 import { PageHeader } from "../components/layout/PageHeader";
+import { useRestoreSourcePreviews } from "../features/files/useRestoreSourcePreviews";
 import { useWorkflow } from "../features/files/WorkflowContext";
 import { previewDataSource } from "../services/fileApi";
 import type { ComparisonDataSource } from "../types/validation.types";
-import { applyRowBoundaries, clampRow, displayCell, rowBoundaryError, sanitizeAutoDetectedPreview, setupConfidence, sourceFile, sourceSheet, sourceSignature } from "../features/validation/rowSetupModel";
+import { applyRowBoundaries, clampRow, displayCell, hasSavedRows, rowBoundaryError, sanitizeAutoDetectedPreview, setupConfidence, sourceFile, sourceSheet, sourceSignature } from "../features/validation/rowSetupModel";
 import { confirmedStatus, rowAccentClass, rowBadge, rowCellClass, rowTone } from "../components/validation/rowSetup/rowPreviewStyles";
 
 interface RowSetupPageProps {
@@ -44,6 +45,9 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
   const previewRequestIds = useRef<Record<string, number>>({});
   const reloadTimersRef = useRef<Record<string, number>>({});
   const rowInputTimersRef = useRef<Record<string, number>>({});
+
+  const showRestoreError = useCallback((sourceId: string, message: string) => setErrors((current) => ({ ...current, [sourceId]: message })), []);
+  const loadingPreviews = useRestoreSourcePreviews(showRestoreError);
 
   const allConfirmed = dataSources.length > 0 && dataSources.every((source) => source.row_setup_confirmed);
   const confirmedCount = dataSources.filter((source) => source.row_setup_confirmed).length;
@@ -121,7 +125,8 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
   useEffect(() => {
     dataSources.forEach((source) => {
       const signature = `${source.id}:${sourceSignature(source)}`;
-      if (sourcePreviews[source.id] || autoPreviewed.current.has(signature) || busySourceId) return;
+      // Detecting rows here would replace the ones saved with a reopened session.
+      if (hasSavedRows(source) || sourcePreviews[source.id] || autoPreviewed.current.has(signature) || busySourceId) return;
       autoPreviewed.current.add(signature);
       void loadPreview(source);
     });
@@ -352,6 +357,7 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
             const sheetOptions = (file?.sheets ?? []).map((sheet) => ({ value: sheet.name, label: sheet.hidden ? `${sheet.name} (hidden)` : sheet.name, description: `${sheet.row_count} rows, ${sheet.column_count} columns${sheet.warnings?.length ? ` — ${sheet.warnings.join(" ")}` : ""}` }));
             const columns = preview?.columns ?? [];
             const stalePreview = Boolean(preview && sourceSignature(preview.data_source) !== sourceSignature(source));
+            const loadingRows = busySourceId === source.id || loadingPreviews.has(source.id);
             const collapsed = collapsedSourceIds.has(source.id);
             const selectedRowNumber = selectedRowsBySource[source.id] ?? (preview?.rows.some((row) => row.row_number === source.header_row) ? source.header_row : preview?.rows[0]?.row_number);
             const previewPageCount = Math.max(1, Math.ceil((preview?.rows.length ?? 0) / 100));
@@ -510,14 +516,14 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
                         {sourceError ? <p className="rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{sourceError}</p> : null}
 
                         <div className="flex flex-wrap gap-2">
-                          <button type="button" onClick={() => loadPreview(source, true)} disabled={busySourceId === source.id || Boolean(boundaryError)} className={secondaryButtonClass}>
-                            {busySourceId === source.id ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-                            {busySourceId === source.id ? "Reloading..." : preview ? "Refresh preview" : "Load preview"}
+                          <button type="button" onClick={() => loadPreview(source, true)} disabled={loadingRows || Boolean(boundaryError)} className={secondaryButtonClass}>
+                            {loadingRows ? <LoaderCircle className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+                            {loadingRows ? "Reloading..." : preview ? "Refresh preview" : "Load preview"}
                           </button>
                           <button
                             type="button"
                             onClick={() => confirmSource(source)}
-                            disabled={source.row_setup_confirmed || !preview || stalePreview || Boolean(sourceError) || busySourceId === source.id || rowInputDraft.headerRow !== undefined || rowInputDraft.firstDataRow !== undefined}
+                            disabled={source.row_setup_confirmed || !preview || stalePreview || Boolean(sourceError) || loadingRows || rowInputDraft.headerRow !== undefined || rowInputDraft.firstDataRow !== undefined}
                             className={source.row_setup_confirmed ? "inline-flex cursor-default items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700" : primaryButtonClass}
                           >
                             <CheckCircle2 className="size-4" /> {source.row_setup_confirmed ? "Confirmed" : "Confirm setup"}
