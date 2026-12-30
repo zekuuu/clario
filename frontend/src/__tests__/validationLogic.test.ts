@@ -4,7 +4,7 @@ import { setupSignature } from "../features/files/WorkflowContext";
 import { validateRule } from "../features/validation/builderModel";
 import { plural } from "../features/validation/discrepancyNotes";
 import { buildCompareRulesForMatchingFields } from "../features/validation/ruleSuggestions";
-import { rowBoundaryError } from "../features/validation/rowSetupModel";
+import { hasSavedRows, previewForSavedRows, rowBoundaryError } from "../features/validation/rowSetupModel";
 import type { ComparisonDataSource, ComparisonField, DataSourcePreview, PreviewRow } from "../types/validation.types";
 import { buildSuggestedFieldsForSource, fieldTypeForLabel } from "../utils/fieldSuggestions";
 
@@ -94,6 +94,25 @@ describe("row setup", () => {
     const dataSource = { ...source("s", []), header_row: 5, first_data_row: 67 };
     const files = [{ id: "file-s", name: "a.xlsx", extension: ".xlsx", size: 1, sheets: [{ name: "Sheet1", row_count: 33, column_count: 8, detected_header_row: 5, headers: [], sample_rows: [] }] }];
     expect(rowBoundaryError(dataSource, files as never)).toMatch(/is not in this sheet/);
+  });
+});
+
+describe("reopened session rows", () => {
+  it("keeps the rows chosen by hand when the file is loaded again", () => {
+    const saved: ComparisonDataSource = { ...source("left", []), row_setup_confirmed: true, selected_row_numbers: [3], ignored_row_numbers: [1], row_selection_mode: "manual_include" };
+    const loaded = preview(source("left", []), ["SKU"], [["A-1"], ["A-2"]]);
+    const restored = previewForSavedRows(saved, loaded);
+
+    expect(restored.data_source).toBe(saved);
+    expect(restored.rows.filter((row) => row.selected).map((row) => row.row_number)).toEqual([3]);
+  });
+
+  it("only restores rows that were confirmed or chosen by hand", () => {
+    const saved: ComparisonDataSource = { ...source("left", []), row_setup_confirmed: true };
+    expect(hasSavedRows(saved)).toBe(true);
+    expect(hasSavedRows({ ...saved, row_setup_confirmed: false })).toBe(false);
+    expect(hasSavedRows({ ...saved, row_setup_confirmed: false, row_selection_mode: "manual_include" })).toBe(true);
+    expect(hasSavedRows({ ...saved, selected_row_numbers: [] })).toBe(false);
   });
 });
 

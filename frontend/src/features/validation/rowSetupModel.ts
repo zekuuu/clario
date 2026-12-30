@@ -17,6 +17,23 @@ export function sourceSignature(source: ComparisonDataSource) {
   return [source.file_id, source.sheet_name, source.header_row, source.first_data_row].join("|");
 }
 
+/** The rows were already confirmed or chosen by hand, so loading them again must not choose them again. */
+export function hasSavedRows(source: ComparisonDataSource) {
+  const settled = source.row_setup_confirmed || source.row_selection_mode !== "auto_detected";
+  return Boolean(settled && source.file_id && source.sheet_name && source.selected_row_numbers.length);
+}
+
+/** Shows freshly loaded rows with the choices saved in the source, not the ones detected from the file. */
+export function previewForSavedRows(source: ComparisonDataSource, preview: DataSourcePreview): DataSourcePreview {
+  const selected = new Set(source.selected_row_numbers);
+  const ignored = new Set(source.ignored_row_numbers);
+  return {
+    ...preview,
+    data_source: source,
+    rows: preview.rows.map((row) => ({ ...row, selected: selected.has(row.row_number), ignored: ignored.has(row.row_number) })),
+  };
+}
+
 export function sourceFile(source: ComparisonDataSource, files: UploadedFile[]) {
   return files.find((file) => file.id === source.file_id) ?? files[0] ?? null;
 }
