@@ -185,8 +185,11 @@ export function ruleLabel(rule: ComparisonRule, sources: ComparisonDataSource[])
   return `${fieldLabel(leftField)} vs ${fieldLabel(rightField)}`;
 }
 
-export function ruleFlowLabel(rule: ComparisonRule) {
-  return rule.rule_type === "compare_values" ? matchLabels[rule.match_strategy] : ruleTypeLabels[rule.rule_type];
+/** One line on how a rule works, for example "By row order, exact". */
+export function ruleHowLabel(rule: ComparisonRule) {
+  if (rule.rule_type !== "compare_values") return ruleTypeLabels[rule.rule_type];
+  const strictness = strictnessLabels[rule.strictness];
+  return `${matchLabels[rule.match_strategy]}, ${strictness.charAt(0).toLowerCase()}${strictness.slice(1)}`;
 }
 
 export function ruleIsRunnable(rule: ComparisonRule) {
@@ -276,8 +279,4 @@ export function describeSourceDependencies(rules: ComparisonRule[], sourceId: st
 
 export function countLabel(count: number, singular: string) {
   return `${count} ${count === 1 ? singular : `${singular}s`}`;
-}
-
-export function titleCaseStrictness(strictness: RuleStrictness) {
-  return strictnessLabels[strictness];
 }

@@ -1,5 +1,4 @@
-
-
+import type { DiffPart } from "../../../features/validation/valueDiff";
 interface LocationCellProps {
   fileName?: string | null;
   sheetName?: string | null;
@@ -29,12 +28,18 @@ function BlankValueBadge() {
   return <span className="font-medium text-slate-500">Blank</span>;
 }
 
-export function ValueCell({ value }: { value?: string | null }) {
+export function ValueCell({ value, parts }: { value?: string | null; parts?: DiffPart[] }) {
   const text = value === null || value === undefined ? "" : String(value).trim();
   if (!text || text === "Blank") {
     return <BlankValueBadge />;
   }
   return (
-    <span className="block whitespace-pre-wrap break-words">{text}</span>
+    <span className="block whitespace-pre-wrap break-words">
+      {parts
+        ? parts.map((part, index) => part.changed
+          ? <mark key={index} className="rounded-sm bg-difference box-decoration-clone px-0.5 font-semibold text-[#0f172a]">{part.text}</mark>
+          : <span key={index}>{part.text}</span>)
+        : text}
+    </span>
   );
 }

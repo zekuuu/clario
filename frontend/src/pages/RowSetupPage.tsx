@@ -324,7 +324,6 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
   return (
     <div>
       <PageHeader
-        eyebrow="Step 2 of 5"
         title="Confirm row setup"
         description="Check that Clario found the right header row and first data row in each file."
         action={
@@ -371,7 +370,7 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
             const confidenceDetailsId = `confidence-details-${source.id}`;
 
             return (
-              <section key={source.id} className="overflow-hidden rounded-3xl border border-slate-200 bg-panel shadow-sm" data-fade-section>
+              <section key={source.id} className="overflow-hidden rounded-3xl border border-slate-200 bg-panel" data-fade-section>
                 <div className="border-b border-slate-200 bg-panel p-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <h2 className="flex min-w-0 flex-1">
@@ -417,7 +416,7 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
                   <div className="overflow-hidden" inert={collapsed}>
                     <div className="grid gap-5 p-5 xl:grid-cols-[340px_minmax(0,1fr)]">
                       <div className="space-y-4">
-                        <div className="rounded-2xl border border-slate-200 bg-panel p-3 text-xs leading-5 text-slate-600 shadow-sm">
+                        <div className="rounded-2xl border border-slate-200 bg-panel p-3 text-xs leading-5 text-slate-600">
                           <div className="flex items-center justify-between gap-2">
                             <span className={`font-semibold ${confidence.labelClassName}`}>{confidence.label}</span>
                             <span className="font-semibold text-slate-700">{confidence.score}%</span>
@@ -538,11 +537,11 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
 
                         {preview ? (
                           <>
-                            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-panel shadow-sm">
+                            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-panel">
                               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-3 py-3">
                                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                                   <span className="font-semibold text-slate-900">Selected row</span>
-                                  <span className="rounded-full bg-panel px-2.5 py-1 font-semibold text-slate-700 shadow-sm">
+                                  <span className="rounded-full bg-panel px-2.5 py-1 font-semibold text-slate-700">
                                     {selectedRowNumberValue ? `Row ${selectedRowNumberValue}` : "Choose a row"}
                                   </span>
                                   {selectedRow ? rowBadge(selectedRow, source) : null}
@@ -639,7 +638,7 @@ export function RowSetupPage({ onContinue }: RowSetupPageProps) {
           })}
         </div>
 
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-panel p-5 shadow-sm" data-fade-section>
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-panel p-5" data-fade-section>
           <div>
             <h2 className="text-sm font-semibold text-slate-950">Ready for the comparison builder?</h2>
             <p className="mt-1 text-sm leading-6 text-slate-500">

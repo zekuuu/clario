@@ -53,7 +53,7 @@ export function SidebarSessionsPanel({ collapsed, library, activeSessionId, open
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between px-3 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
+          <div className="mt-4 flex items-center justify-between px-3 text-xs font-semibold text-slate-500">
             <span>Sessions</span>
             <button
               type="button"

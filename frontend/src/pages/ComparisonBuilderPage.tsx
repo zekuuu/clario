@@ -11,10 +11,10 @@ import { checkBackendHealth } from "../services/apiClient";
 import { previewDataSource } from "../services/fileApi";
 import { runValidation } from "../services/validationApi";
 import type { ComparisonDataSource, ComparisonField, ComparisonRule, DataSourcePreview } from "../types/validation.types";
-import { countLabel, createDataSource, createFieldDraft, createRuleDraft, describeFieldDependencies, describeSourceDependencies, fieldLabel, fieldTypeLabels, isValidPreset, ruleFlowLabel, ruleIsRunnable, ruleLabel, ruleSuggestionKey, scaffoldSources, severityLabels, sourceConfigSignature, type BuilderStepId, type ConfirmDialogState, type FieldEditorState, type RuleEditorState, type SourceEditorState } from "../features/validation/builderModel";
+import { countLabel, createDataSource, createFieldDraft, createRuleDraft, describeFieldDependencies, describeSourceDependencies, fieldLabel, fieldTypeLabels, isValidPreset, ruleHowLabel, ruleIsRunnable, ruleLabel, ruleSuggestionKey, scaffoldSources, severityLabels, sourceConfigSignature, type BuilderStepId, type ConfirmDialogState, type FieldEditorState, type RuleEditorState, type SourceEditorState } from "../features/validation/builderModel";
 import { buildCompareRulesForMatchingFields } from "../features/validation/ruleSuggestions";
 import { iconButtonClass, primaryButtonClass, rowPreviewButtonClass, secondaryButtonClass } from "../components/validation/builder/builderStyles";
-import { Metric, RuleCompactSourceLine, RuleMetaChips, RuleSourceMap, Summary } from "../components/validation/builder/RuleSummaryParts";
+import { Metric, RuleFieldLine, Summary } from "../components/validation/builder/RuleSummaryParts";
 import { ConfirmationDialog } from "../components/common/ConfirmationDialog";
 import { RuleSuggestionDialog } from "../components/validation/builder/RuleSuggestionDialog";
 import { SourceDrawer } from "../components/validation/builder/SourceDrawer";
@@ -57,16 +57,6 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
   const [ruleSuggestions, setRuleSuggestions] = useState<ComparisonRule[] | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const [collapsedRowPreviews, setCollapsedRowPreviews] = useState<Record<string, boolean>>({});
-  const [expandedRuleReasons, setExpandedRuleReasons] = useState<Set<string>>(() => new Set());
-
-  const toggleRuleReason = (ruleId: string) => {
-    setExpandedRuleReasons((current) => {
-      const next = new Set(current);
-      if (next.has(ruleId)) next.delete(ruleId);
-      else next.add(ruleId);
-      return next;
-    });
-  };
 
   useEffect(() => {
     if (!files.length || dataSources.length) return;
@@ -110,7 +100,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
   if (!files.length) {
     return (
       <div>
-        <PageHeader eyebrow="Step 3 of 5" title="Comparison builder" description="Upload files before creating sources, rows, fields, and rules." />
+        <PageHeader title="Comparison builder" description="Upload files before creating sources, rows, fields, and rules." />
         <div className="pt-8">
           <EmptyState icon={Database} title="No files uploaded" description="Upload at least one spreadsheet to start building sources, fields, and rules." action={<Link to="/upload" className={emptyStateLinkClass}>Go to Upload files</Link>} />
         </div>
@@ -267,7 +257,6 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
   return (
     <div>
       <PageHeader
-        eyebrow="Step 3 of 5"
         title="Comparison builder"
         description="Choose what to compare, then set the rules for checking it."
         action={
@@ -288,7 +277,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
         {activeStep === "sources" ? (
           <section className="space-y-4">
             {onBackToRowSetup ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-panel p-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-panel p-4">
                 <div>
                   <p className="text-sm font-semibold text-slate-950">Row setup review</p>
                   <p className="mt-1 text-sm leading-6 text-slate-500">
@@ -305,7 +294,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                 const preview = sourcePreviews[source.id];
                 const dependentRules = describeSourceDependencies(rules, source.id);
                 return (
-                  <article key={source.id} className="rounded-3xl border border-slate-200 bg-panel p-5 shadow-sm">
+                  <article key={source.id} className="rounded-3xl border border-slate-200 bg-panel p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 gap-y-1">
@@ -361,7 +350,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
               const preview = sourcePreviews[source.id];
               if (!preview) {
                 return (
-                  <article key={source.id} className="rounded-3xl border border-slate-200 bg-panel p-5 shadow-sm">
+                  <article key={source.id} className="rounded-3xl border border-slate-200 bg-panel p-5">
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <h2 className="font-semibold">{source.name}</h2>
@@ -438,7 +427,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
             {dataSources.map((source) => {
               const preview = sourcePreviews[source.id];
               return (
-                <article key={source.id} className="rounded-3xl border border-slate-200 bg-panel p-5 shadow-sm">
+                <article key={source.id} className="rounded-3xl border border-slate-200 bg-panel p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="font-semibold">{source.name}</h2>
@@ -466,50 +455,51 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                     </div>
                   </div>
                   {!preview ? <p className="mt-4 text-sm text-slate-500">Preview this source before adding fields.</p> : null}
-                  <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {source.fields.map((field) => {
-                      const dependentRules = describeFieldDependencies(rules, field.id);
-                      return (
-                        <div key={field.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold">{fieldLabel(field)}</p>
-                              <p className="mt-1 text-xs text-slate-500">{fieldTypeLabels[field.field_type]} / column {field.column_letter}</p>
+                  {source.fields.length ? (
+                    <ul className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
+                      {source.fields.map((field) => {
+                        const dependentRules = describeFieldDependencies(rules, field.id);
+                        const notes = [
+                          field.required ? "Required" : "",
+                          field.field_type === "text" && !field.normalization.case_insensitive ? "Capital letters must match" : "",
+                        ].filter(Boolean);
+                        return (
+                          <li key={field.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-1.5 lg:grid-cols-[minmax(0,1.4fr)_6rem_minmax(0,1.6fr)_auto]">
+                            <p className="min-w-0 truncate text-sm font-medium">
+                              {fieldLabel(field)}
+                              {notes.length ? <span className="ml-2 text-xs font-normal text-amber-700">{notes.join(", ")}</span> : null}
+                            </p>
+                            <p className="hidden text-sm text-slate-600 lg:block">{fieldTypeLabels[field.field_type]}</p>
+                            <p className="hidden min-w-0 truncate text-sm text-slate-500 lg:block" title={field.original_header_label || "Blank header"}>Column {field.column_letter}, {field.original_header_label || "blank header"}</p>
+                            <div className="flex gap-1">
+                        <button title="Edit this field" aria-label={`Edit field ${fieldLabel(field)}`} onClick={() => openEditField(source, field)} className={`${iconButtonClass} size-8`}>
+                          <Edit3 className="size-4" />
+                        </button>
+                        <button
+                          title="Remove this field"
+                          aria-label={`Remove field ${fieldLabel(field)}`}
+                          onClick={() => {
+                            const warning = dependentRules
+                              ? `Remove this field? ${countLabel(dependentRules, "rule")} use it and may stop working.`
+                              : "Remove this field?";
+                            requestConfirm({
+                              title: "Remove field?",
+                              description: warning,
+                              confirmLabel: "Remove field",
+                              tone: "danger",
+                              onConfirm: () => updateDataSource(source.id, { ...source, fields: source.fields.filter((item) => item.id !== field.id) }),
+                            });
+                          }}
+                          className={`${iconButtonClass} size-8 text-red-700 hover:border-[var(--color-red-border)] hover:bg-red-50`}
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
                             </div>
-                            <div className="flex gap-2">
-                              <button title="Edit this field" aria-label={`Edit field ${fieldLabel(field)}`} onClick={() => openEditField(source, field)} className={`${iconButtonClass} size-8`}>
-                                <Edit3 className="size-4" />
-                              </button>
-                              <button
-                                title="Remove this field"
-                                aria-label={`Remove field ${fieldLabel(field)}`}
-                                onClick={() => {
-                                  const warning = dependentRules
-                                    ? `Remove this field? ${countLabel(dependentRules, "rule")} use it and may stop working.`
-                                    : "Remove this field?";
-                                  requestConfirm({
-                                    title: "Remove field?",
-                                    description: warning,
-                                    confirmLabel: "Remove field",
-                                    tone: "danger",
-                                    onConfirm: () => updateDataSource(source.id, { ...source, fields: source.fields.filter((item) => item.id !== field.id) }),
-                                  });
-                                }}
-                                className={`${iconButtonClass} size-8 text-red-700 hover:border-[var(--color-red-border)] hover:bg-red-50`}
-                              >
-                                <Trash2 className="size-4" />
-                              </button>
-                            </div>
-                          </div>
-                          <p className="mt-3 truncate text-xs text-slate-500">{field.original_header_label || "Blank header"}</p>
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {field.required ? <StatusBadge tone="warning">Required</StatusBadge> : <StatusBadge>Optional</StatusBadge>}
-                            {field.normalization.case_insensitive ? <StatusBadge>Ignore case</StatusBadge> : null}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
                 </article>
               );
             })}
@@ -517,7 +507,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
         ) : null}
 
         {activeStep === "rules" ? (
-          <section className="rounded-3xl border border-slate-200 bg-panel p-5 shadow-sm">
+          <section className="rounded-3xl border border-slate-200 bg-panel p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-semibold">Rules</h2>
@@ -532,61 +522,43 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                 </button>
               </div>
             </div>
-            <div className="mt-5 space-y-3">
+            <div className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
               {rules.map((rule) => {
                 const left = dataSources.find((source) => source.id === rule.left_data_source_id);
                 const right = dataSources.find((source) => source.id === rule.right_data_source_id);
                 const leftField = left?.fields.find((field) => field.id === rule.left_field_id);
                 const rightField = right?.fields.find((field) => field.id === rule.right_field_id);
-                const reasonOpen = expandedRuleReasons.has(rule.id);
                 return (
-                  <article key={rule.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2 gap-y-1">
-                          <h3 className="truncate text-sm font-semibold">{rule.rule_name || ruleLabel(rule, dataSources)}</h3>
-                          <StatusBadge tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? "Enabled" : "Disabled"}</StatusBadge>
-                          {rule.severity === "high" ? <StatusBadge tone="warning">{severityLabels[rule.severity]}</StatusBadge> : null}
-                        </div>
-                        <RuleCompactSourceLine left={left} right={right} />
-                        <p className="mt-1 text-xs font-medium text-slate-500">{ruleFlowLabel(rule)}</p>
-                        <button
-                          type="button"
-                          onClick={() => toggleRuleReason(rule.id)}
-                          aria-expanded={reasonOpen}
-                          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800"
-                        >
-                          <ChevronDown className={`size-3.5 transition-transform ${reasonOpen ? "rotate-180" : ""}`} />
-                          {reasonOpen ? "Hide reason" : "View reason"}
-                        </button>
-                        {reasonOpen ? (
-                          <div className="mt-2 rounded-xl border border-slate-200 bg-panel p-2.5">
-                            <RuleMetaChips rule={rule} />
-                            <RuleSourceMap left={left} right={right} leftField={leftField} rightField={rightField} />
-                          </div>
-                        ) : null}
+                  <article key={rule.id} className="flex items-center justify-between gap-4 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 gap-y-1">
+                        <h3 className={`truncate text-sm font-medium ${rule.enabled ? "" : "text-slate-500"}`}>{rule.rule_name || ruleLabel(rule, dataSources)}</h3>
+                        {rule.enabled ? null : <StatusBadge>Off</StatusBadge>}
+                        {rule.severity === "high" ? <StatusBadge tone="danger">{severityLabels[rule.severity]}</StatusBadge> : null}
                       </div>
-                      <div className="flex shrink-0 gap-1">
-                        <button title="Edit this rule" aria-label={`Edit rule ${rule.rule_name}`} onClick={() => openEditRule(rule)} className={iconButtonClass}>
-                          <Edit3 className="size-4" />
-                        </button>
-                        <button
-                          title="Remove this validation rule"
-                          aria-label={`Remove rule ${rule.rule_name}`}
-                          onClick={() => {
-                            requestConfirm({
-                              title: "Remove rule?",
-                              description: "Remove this rule? This check will no longer run during validation.",
-                              confirmLabel: "Remove rule",
-                              tone: "danger",
-                              onConfirm: () => removeRule(rule.id),
-                            });
-                          }}
-                          className={`${iconButtonClass} text-red-700 hover:border-[var(--color-red-border)] hover:bg-red-50`}
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
-                      </div>
+                      <RuleFieldLine left={left} right={right} leftField={leftField} rightField={rightField} showSources={dataSources.length > 2} />
+                      <p className="mt-0.5 text-xs text-slate-500">{ruleHowLabel(rule)}</p>
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      <button title="Edit this rule" aria-label={`Edit rule ${rule.rule_name}`} onClick={() => openEditRule(rule)} className={iconButtonClass}>
+                        <Edit3 className="size-4" />
+                      </button>
+                      <button
+                        title="Remove this validation rule"
+                        aria-label={`Remove rule ${rule.rule_name}`}
+                        onClick={() => {
+                          requestConfirm({
+                            title: "Remove rule?",
+                            description: "Remove this rule? This check will no longer run during validation.",
+                            confirmLabel: "Remove rule",
+                            tone: "danger",
+                            onConfirm: () => removeRule(rule.id),
+                          });
+                        }}
+                        className={`${iconButtonClass} text-red-700 hover:border-[var(--color-red-border)] hover:bg-red-50`}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
                     </div>
                   </article>
                 );
@@ -598,7 +570,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
 
         {activeStep === "review" ? (
           <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="rounded-3xl border border-slate-200 bg-panel p-5 shadow-sm">
+            <div className="rounded-3xl border border-slate-200 bg-panel p-5">
               <h2 className="font-semibold">Review setup</h2>
               <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <Summary label="Files uploaded" value={files.length} />
@@ -606,9 +578,9 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                 <Summary label="Selected rows" value={dataSources.reduce((total, source) => total + source.selected_row_numbers.length, 0)} />
                 <Summary label="Enabled rules" value={enabledRules.length} />
               </div>
-              <div className="mt-6 space-y-3">
+              <div className="mt-5 divide-y divide-slate-200 border-t border-slate-200">
                 {dataSources.map((source) => (
-                  <div key={source.id} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                  <div key={source.id} className="flex items-center gap-3 py-3">
                     <FileSpreadsheet className="size-5 text-emerald-700" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{source.name}</p>
@@ -618,7 +590,7 @@ export function ComparisonBuilderPage({ onBackToRowSetup }: ComparisonBuilderPag
                 ))}
               </div>
             </div>
-            <aside className="rounded-3xl border border-slate-200 bg-panel p-5 shadow-sm">
+            <aside className="rounded-3xl border border-slate-200 bg-panel p-5">
               <div className="flex items-center gap-2">
                 {warnings.length ? <AlertTriangle aria-hidden="true" className="size-4 text-amber-600" /> : <CheckCircle2 aria-hidden="true" className="size-4 text-emerald-600" />}
                 <h2 className="font-semibold">{warnings.length ? `${countLabel(warnings.length, "item")} to review` : "Ready to run"}</h2>

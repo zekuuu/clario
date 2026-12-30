@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { diffValues } from "../features/validation/valueDiff";
 import { setupSignature } from "../features/files/WorkflowContext";
 import { validateRule } from "../features/validation/builderModel";
 import { plural } from "../features/validation/discrepancyNotes";
@@ -110,5 +111,30 @@ describe("copy helpers", () => {
     expect(plural(1, "discrepancy", "discrepancies")).toBe("1 discrepancy");
     expect(plural(26, "discrepancy", "discrepancies")).toBe("26 discrepancies");
     expect(plural(0, "selected row")).toBe("0 selected rows");
+  });
+});
+
+describe("difference marking", () => {
+  const marked = (expected: string, actual: string) => {
+    const diff = diffValues(expected, actual);
+    const pick = (parts: { text: string; changed: boolean }[]) => parts.filter((part) => part.changed).map((part) => part.text);
+    expect(diff.expected.map((part) => part.text).join("")).toBe(expected);
+    expect(diff.actual.map((part) => part.text).join("")).toBe(actual);
+    return [pick(diff.expected), pick(diff.actual)];
+  };
+
+  it("marks only the words that differ", () => {
+    expect(marked("Stretch film roll, 18 in, clear", "Stretch film roll, 18 inch, clear")).toEqual([["in"], ["inch"]]);
+    expect(marked("Collapsible safety cone with reflective band", "Collapsible safety cone reflective band")).toEqual([["with "], []]);
+  });
+
+  it("marks a whole number, not some of its digits", () => {
+    expect(marked("1,440.00", "1,404.00")).toEqual([["1,440.00"], ["1,404.00"]]);
+    expect(marked("24", "42")).toEqual([["24"], ["42"]]);
+  });
+
+  it("marks everything when nothing is shared or the text is very long", () => {
+    expect(marked("Bond paper", "Stapler")).toEqual([["Bond paper"], ["Stapler"]]);
+    expect(marked("a ".repeat(400), "b")).toEqual([["a ".repeat(400)], ["b"]]);
   });
 });

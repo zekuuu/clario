@@ -90,7 +90,6 @@ export function SourceDrawer({
           />
           <SelectInput
             label="File"
-            help="Choose the uploaded file for this source."
             value={draft.file_id}
             options={files.map((item) => ({ value: item.id, label: item.name }))}
             onChange={(value) => {
@@ -111,7 +110,6 @@ export function SourceDrawer({
           />
           <SelectInput
             label="Sheet"
-            help="Choose the sheet with the rows you want to compare."
             value={draft.sheet_name}
             options={sheets.map((sheet) => ({ value: sheet.name, label: sheet.hidden ? `${sheet.name} (hidden)` : sheet.name, description: sheet.warnings?.join(" ") }))}
             onChange={(value) => updateDraft({ ...draft, sheet_name: value, selected_row_numbers: [], ignored_row_numbers: [] })}

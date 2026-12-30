@@ -29,7 +29,7 @@ export function BuilderStepper({ steps, activeStep, onStepChange }: BuilderStepp
 
   return (
     <>
-      <nav aria-label="Builder sections" className="overflow-hidden rounded-3xl border border-slate-200 bg-panel shadow-sm">
+      <nav aria-label="Builder sections" className="overflow-hidden rounded-3xl border border-slate-200 bg-panel">
         <div className="overflow-x-auto p-2">
           <div className="grid min-w-[760px] gap-2 md:min-w-0 md:grid-cols-5">
             {steps.map((step) => {
@@ -79,8 +79,8 @@ export function BuilderStepper({ steps, activeStep, onStepChange }: BuilderStepp
           )}
 
           <div className="order-first min-w-0 px-3 py-1 text-center sm:order-none" aria-live="polite">
-            <p className="truncate text-xs font-bold uppercase tracking-[0.12em] text-slate-600">Current: {activeStepLabel}</p>
-            <p className="mt-0.5 truncate text-sm font-medium text-slate-700">{nextStep ? `Next: ${nextStep.label}` : "Run validation when the setup is ready"}</p>
+            <span className="sr-only">Current: {activeStepLabel}. </span>
+            <p className="truncate text-sm text-slate-600">{nextStep ? `Next: ${nextStep.label}` : "Run validation when the setup is ready"}</p>
           </div>
 
           {nextStep ? (

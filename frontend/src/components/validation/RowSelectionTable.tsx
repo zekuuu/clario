@@ -36,7 +36,7 @@ interface DragSelection {
 const toolbarButtonClass = "inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-panel px-3 text-sm font-normal text-slate-950 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:cursor-not-allowed disabled:opacity-50";
 const rangeInputClass = "h-8 w-20 rounded-lg border border-slate-200 bg-panel px-2 text-center text-xs font-semibold text-slate-800 outline-none placeholder:font-medium placeholder:text-slate-400 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100";
 const menuItemClass = "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:bg-slate-50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50";
-const menuSectionClass = "px-3 pt-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500";
+const menuSectionClass = "px-3 pt-2 text-xs font-semibold text-slate-500";
 const rowCellClass = "border-b border-slate-100 p-2.5 align-middle text-sm font-normal leading-5 text-slate-950";
 const summaryTerms = ["grand total", "subtotal", "total"];
 const sectionTerms = ["lot", "section", "category"];
